@@ -80,8 +80,9 @@ on demand (`workflow_dispatch`):
 1. The job runs `scripts/check-docs.sh`, which checks the consumer doc
    examples and keeps the canonical API block in `AGENTS.md` and `docs/api.md`
    identical, then `scripts/resolve-versions.sh` resolves the latest stable
-   OpenCode tag from the upstream GHCR image and the current Node LTS from
-   `nodejs.org/dist/index.json`.
+   OpenCode tag from the upstream GHCR image and the newest Node LTS that
+   `unofficial-builds.nodejs.org` has a `linux-arm64-musl` build for (see
+   [Updating](updating.md)).
 2. Buildx builds `linux/amd64` and `linux/arm64` — the arm64 half emulated
    with QEMU on the amd64 runner — and pushes a single multi-arch image to
    GHCR with the tags `latest`, `oc-<opencode>-node<node>` and `<YYYYMMDD>`;

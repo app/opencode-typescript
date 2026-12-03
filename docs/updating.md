@@ -12,7 +12,13 @@ to update on the host:
   pagination) and keeps the newest semver tag, ignoring prereleases and
   moving tags.
 - **Node LTS**: the newest entry with a truthy `lts` in
-  `https://nodejs.org/dist/index.json`.
+  `https://nodejs.org/dist/index.json` that the
+  `unofficial-builds.nodejs.org` mirror already has a `linux-arm64-musl`
+  build for. That mirror publishes a new Node release a few days after
+  nodejs.org does, and the arm64 half of the image installs Node from it,
+  so the script walks back to older LTS releases until one is available
+  and logs a warning when it skips a newer one. If the mirror cannot be
+  reached, resolution fails instead of guessing.
 - **npm globals** (`typescript`, `typescript-language-server`, `prettier`):
   whatever is published on build day.
 
