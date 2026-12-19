@@ -46,7 +46,10 @@ onto the host user with `--userns=keep-id:uid=1000,gid=1000`, Docker
 overrides it with `--user "$(id -u):$(id -g)"`, so files created by the agent
 keep host ownership either way. The home and mise directories are
 world-writable inside the image so that any user the container runs as can
-write to them (the container is a single-user trust boundary). The upstream
+write to them (the container is a single-user trust boundary). The layers
+are ordered by change frequency, rarest first, so the build cache keeps the
+expensive toolchain and Node install intact while the frequently edited
+configuration is copied near the bottom. The upstream
 version and the Node LTS version are build args supplied by the workflow;
 they are never hardcoded and are recorded as image labels
 (`org.opencode-typescript.opencode`, `org.opencode-typescript.node`).
