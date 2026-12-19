@@ -46,8 +46,9 @@ docker pull ghcr.io/app/opencode-typescript:oc-2.3.0-node26.13.1
 `versions.json` records the last resolved toolchain combination. The
 `update-pins` job opens a pull request (branch
 `chore/update-pinned-versions`) whenever the resolved versions differ from
-the file. Merging the PR rebuilds and republishes the image; the schedule
-keeps looking for newer versions on its own.
+the file, and auto-merges it. The file is a record, not a build input: the
+daily schedule rebuilds and republishes the image with the versions it
+resolves, so new pins land without any manual step.
 
 ## Building locally
 

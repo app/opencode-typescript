@@ -98,5 +98,5 @@ on demand (`workflow_dispatch`):
    on both architectures, the arm64 run under QEMU.
 4. The `update-pins` job re-resolves the versions and, when they differ from
    `versions.json` in the repository, opens a pull request updating the pins
-   (`peter-evans/create-pull-request`). Merging it rebuilds and republishes
-   the image. See [Updating](updating.md).
+   (`peter-evans/create-pull-request`) and auto-merges it. See
+   [Updating](updating.md).

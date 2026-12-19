@@ -117,6 +117,7 @@ jobs:
 
       - name: Create pull request with updated pins
         if: steps.diff.outputs.changed == 'true'
+        id: cpr
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -126,8 +127,20 @@ jobs:
           commit-message: "chore: update pinned toolchain versions"
           body: |
             The build workflow resolved newer upstream versions than the pins
-            recorded in `versions.json`. Merging this pull request rebuilds and
-            republishes the image with the new versions.
+            recorded in `versions.json`. This pull request is auto-merged to
+            keep the record current; the daily schedule rebuilds and
+            republishes the image with whatever versions it resolves.
+
+      # Auto-merge keeps the pins record current without a human. The merge
+      # happens through GITHUB_TOKEN, so it does not trigger a new Build run;
+      # that is fine because the build always resolves the versions itself and
+      # the daily schedule republishes the image. If required checks are ever
+      # added to main, the queue waits for them instead of failing the job.
+      - name: Merge the pins pull request
+        if: steps.diff.outputs.changed == 'true' && steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge "${{ steps.cpr.outputs.pull-request-number }}" --auto --merge
 
   status:
     # Publishes the last-build badge JSON. It runs even when the build fails,
