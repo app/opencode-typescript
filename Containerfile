@@ -7,6 +7,10 @@
 #
 # Secrets are never baked in. The runtime env template is copied to
 # /home/opencode/.env.example for the env-setup agent skill.
+#
+# Layers are ordered by change frequency, rarest first: the toolchain and the
+# Node install stay cached across edits, and the frequently changed
+# configuration is copied near the bottom.
 ARG OPENCODE_VERSION
 ARG NODE_VERSION
 
@@ -121,14 +125,20 @@ RUN echo "Installing TypeScript tooling..." \
  && mise reshim \
  && rm -rf /home/opencode/.npm
 
+# World-writable permissions for the mise data directory, applied here rather
+# than at the bottom: /opt/mise only changes with the Node and TypeScript
+# layers above, so this heavy layer stays cached across configuration-only
+# edits.
+RUN chmod -R a+rwX /opt/mise
+
 # Bake the OpenCode configuration into the image. Secrets are not stored
-# here: they are passed at runtime through environment variables.
+# here: they are passed at runtime through environment variables. The
+# entrypoint ships with mode 0755 in git and COPY keeps it.
 USER 0
 COPY --chown=${UID}:${GID} config/opencode/ /home/opencode/.config/opencode/
 COPY --chown=${UID}:${GID} config/gitconfig /home/opencode/.gitconfig
 COPY --chown=${UID}:${GID} .env.example /home/opencode/.env.example
 COPY --chown=root:root config/bin/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 0755 /usr/local/bin/entrypoint.sh
 
 # Run commands make the image's user the host user (Podman:
 # --userns=keep-id:uid=1000,gid=1000, Docker: --user $(id -u):$(id -g)), so
@@ -137,7 +147,9 @@ RUN chmod 0755 /usr/local/bin/entrypoint.sh
 # home directory (baked config, the state volume initialization source,
 # caches) and the mise data directory are world-writable. The container is
 # a single-user trust boundary, so this does not widen the real exposure.
-RUN chmod -R a+rwX /home/opencode /opt/mise
+# The home half of the chmod is kept below the heavy /opt/mise layer and is
+# cheap to rebuild: it changes with every configuration edit.
+RUN chmod -R a+rwX /home/opencode
 
 USER ${UID}:${GID}
 WORKDIR /home/opencode/projects
