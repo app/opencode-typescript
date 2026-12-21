@@ -125,6 +125,12 @@ Common errors and fixes.
   `-p 127.0.0.1:19988:19988`. The extension probes only ports 19988 and
   19990-19997 by itself: for any other host port, enter the relay address in
   its options. `podman ps` / `docker ps` shows which container holds the port.
+- **The agent drives the wrong browser relay** (several containers running): one
+  extension attaches to one relay, preferring 19988. To drive another container,
+  set the extension's **Relay address** to that container's published port —
+  `opencode-ts --browse` prints the address when it had to pick a port other
+  than 19988, and `browse pair --list` inside the container shows what is
+  attached to it.
 - **`browse` does not run at all in one project:** it needs Node 22 or newer. A
   project pinned to an older Node with `.nvmrc` has no working `browse` shim.
 - The relay log is `~/.local/state/browse/logs/relay.log` (on the state volume).
