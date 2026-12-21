@@ -28,18 +28,24 @@ With the launcher:
 opencode-ts --browse
 ```
 
-That publishes the relay on the host loopback
-(`127.0.0.1:19988 -> container 19988`, never the LAN) and asks the entrypoint
+That publishes the relay on the host loopback (`127.0.0.1:19988 -> container
+19988` when nothing else holds that port, never the LAN) and asks the entrypoint
 to bind the relay to the container interfaces. It prints the pairing reminder
-before starting. Another host port:
+before starting. The published host port is chosen for you: the launcher takes
+the first free port of **19988 and 19990-19997**, which are exactly the ports the
+browser extension probes, so the extension keeps finding the relay by itself.
+Pin a port instead:
 
 ```bash
 OPENCODE_TS_BROWSE_PORT=19944 opencode-ts --browse
 ```
 
-Any port other than 19988 means typing the relay address into the extension
-options, because the extension only probes browse's own ports (19988 and
-19990-19997) by itself.
+A pinned port is used as given — if it is busy, the launcher stops rather than
+silently moving it. Any port outside that set works too, but the extension will
+not find it on its own: type the relay address into its options. The same
+applies when another relay already holds 19988 on this machine: the extension
+attaches to that one, and the launcher prints which address to enter for this
+container.
 
 With a plain `podman run` / `docker run`, add both parts — the publication and
 the bind:
@@ -51,6 +57,9 @@ the bind:
 The relay binds `127.0.0.1` by default, which a published container port cannot
 reach; `OPENCODE_BROWSER_RELAY` is the address the entrypoint binds it to
 (`0.0.0.0` inside a container; browse accepts only `0.0.0.0` and `127.0.0.1`).
+If 19988 is taken on the host, publish one of the other probed ports instead
+(`-p 127.0.0.1:19990:19988`); `podman ps` lists what every running container
+already publishes.
 Only the extension link opens up: the relay's own HTTP API stays on loopback.
 The launcher sets the variable, so pairing survives a container restart. With
 `--network=host` no publication is needed, but then the relay is reachable from

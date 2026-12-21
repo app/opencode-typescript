@@ -34,8 +34,10 @@
 #   OPENCODE_TS_BROWSE    1 enables --browse: publish the browse relay on the
 #                         host loopback and bind it inside the container
 #   OPENCODE_TS_BROWSE_PORT
-#                         host port to publish the relay on (default 19988, the
-#                         port the browser extension looks for by itself)
+#                         host port for the relay. Unset by default: the first
+#                         free port of 19988 and 19990-19997, which are the
+#                         ports the browser extension probes. A pinned value is
+#                         used as given (busy means an error).
 #
 # Runtime secrets come from the env file; variables that are already set in
 # the calling shell (OPENROUTER_API_KEY, OPENCODE_PASSWORD, GH_TOKEN,
@@ -48,7 +50,7 @@ set -euo pipefail
 RO_PATHS=()
 ARGS=()
 BROWSE="${OPENCODE_TS_BROWSE:-}"
-BROWSE_PORT="${OPENCODE_TS_BROWSE_PORT:-19988}"
+BROWSE_PORT="${OPENCODE_TS_BROWSE_PORT:-}"
 while (($#)); do
   case "$1" in
   -r | --readonly)
@@ -191,14 +193,37 @@ fi
 # OpenCode Browse extension in the user's browser connects to that relay. On a
 # bridge network the host cannot reach container addresses, so --browse
 # publishes the relay port on the host loopback (never the LAN) and asks the
-# entrypoint to bind the relay to the container interfaces. The container port
-# stays 19988 because the extension probes browse's own ports by itself; if the
-# host port is different, the relay address goes into the extension options.
+# entrypoint to bind the relay to the container interfaces.
+#
+# The extension probes browse's own ports — 19988, then 19990-19997 — so the
+# host port is chosen from that set and the extension keeps finding the relay by
+# itself. 19989 is left out on purpose: the extension never probes it. A port
+# pinned with OPENCODE_TS_BROWSE_PORT is used as given, because quietly moving
+# an explicit choice is worse than failing with a clear message.
+BROWSE_PROBED_PORTS=(19988 19990 19991 19992 19993 19994 19995 19996 19997)
+
+# A port that accepts a loopback connection is taken by a program or by a
+# running container's publication.
+port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1; }
+
 PUBLISH=()
 if [[ -n "$BROWSE" ]]; then
-  if (exec 3<>"/dev/tcp/127.0.0.1/${BROWSE_PORT}") >/dev/null 2>&1; then
-    echo "Host port ${BROWSE_PORT} is busy (a program or another container publishes it). Choose another one with OPENCODE_TS_BROWSE_PORT=<port>." >&2
-    exit 1
+  if [[ -n "$BROWSE_PORT" ]]; then
+    if port_busy "$BROWSE_PORT"; then
+      echo "Host port ${BROWSE_PORT} is busy (a program or another container publishes it). Drop OPENCODE_TS_BROWSE_PORT to take the next free browse port." >&2
+      exit 1
+    fi
+  else
+    for port in "${BROWSE_PROBED_PORTS[@]}"; do
+      if ! port_busy "$port"; then
+        BROWSE_PORT="$port"
+        break
+      fi
+    done
+    if [[ -z "$BROWSE_PORT" ]]; then
+      echo "No free browse relay port among ${BROWSE_PROBED_PORTS[*]} (the ports the extension probes). Choose one with OPENCODE_TS_BROWSE_PORT=<port> and enter that address in the extension options." >&2
+      exit 1
+    fi
   fi
   PUBLISH+=(--publish "127.0.0.1:${BROWSE_PORT}:19988")
   ENVS+=(--env "OPENCODE_BROWSER_RELAY=0.0.0.0")
@@ -259,6 +284,9 @@ if [[ -n "$BROWSE" ]]; then
   echo "Once per browser: install the OpenCode Browse extension, then run"
   echo "  ${ENGINE} exec -it ${CONTAINER_NAME} browse pair"
   echo "and enter the printed code in the extension options (relay address localhost:${BROWSE_PORT})."
+  if [[ "$BROWSE_PORT" != "19988" ]]; then
+    echo "Another relay already holds 19988, which the extension prefers: set its relay address to localhost:${BROWSE_PORT} to drive this container."
+  fi
 fi
 
 exec "$ENGINE" run --interactive --tty --rm \
