@@ -4,8 +4,9 @@
 #
 # Assert the image default stays the interactive TUI, start the server
 # explicitly, wait for GET /api/info with Basic auth, check the reported
-# version, verify the browse MCP server is installed and configured, and
-# verify the agent guides are baked in.
+# version, check that the pinned Node is active and its global shims run,
+# verify the browse MCP server is installed and configured, and verify the
+# agent guides are baked in.
 #
 # Usage: smoke-test.sh <amd64|arm64> <image>
 #
@@ -27,6 +28,7 @@ arm64) wait_rounds=90 ;;
 *) usage ;;
 esac
 : "${OPENCODE_VERSION:?OPENCODE_VERSION is required}"
+: "${NODE_VERSION:?NODE_VERSION is required}"
 : "${BROWSE_VERSION:?BROWSE_VERSION is required}"
 : "${SMOKE_PASSWORD:?SMOKE_PASSWORD is required}"
 
@@ -64,6 +66,21 @@ echo "$info"
 version="$(jq -r '.version // empty' <<<"$info")"
 if [[ -n "$version" && "$version" != "$OPENCODE_VERSION" ]]; then
   echo "Server version mismatch: expected $OPENCODE_VERSION, got $version." >&2
+  exit 1
+fi
+
+# The pinned Node must be active with no version named by the caller: every
+# shim in the image (npm globals, language servers, MCP servers) resolves
+# through it, and a bare `node -v` in a directory without a version file is the
+# case that silently fails when `mise install` is not followed by activation.
+node_out="$(docker exec "$name" sh -c 'node -v' 2>&1 || true)"
+if [[ "$node_out" != "v${NODE_VERSION}" ]]; then
+  echo "The default Node is not the pinned one: expected v${NODE_VERSION}, got '${node_out:-no version}'." >&2
+  exit 1
+fi
+tsc_out="$(docker exec "$name" sh -c 'tsc --version' 2>&1 || true)"
+if [[ "$tsc_out" != *"Version"* ]]; then
+  echo "The npm global shim tsc does not run: ${tsc_out:-no output}." >&2
   exit 1
 fi
 

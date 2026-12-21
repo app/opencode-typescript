@@ -26,9 +26,13 @@ on GNU flags work as expected.
 
 Node is managed by [mise](https://mise.jdx.dev). The Node LTS current at
 build time is installed at image build time (recorded in `versions.json` and
-in the image labels) and is the default. `.nvmrc`, `.node-version`,
+in the image labels) and is the default. The build activates it with
+`mise use -g`, which is what makes the shims — `node`, `tsc`, `prettier`,
+`typescript-language-server`, the MCP servers — resolve in a directory that
+declares no Node version of its own. `.nvmrc`, `.node-version`,
 `.tool-versions` and `mise.toml` in the mounted project are honored
-automatically; a version that is not installed yet is downloaded on demand
+automatically and win over the default; a version that is not installed yet
+is downloaded on demand
 (on x86_64 the pinned version comes from the official musl builds at
 nodejs.org, other versions and architectures use the slow
 `unofficial-builds.nodejs.org` mirror). `pnpm` and `yarn` go through Corepack

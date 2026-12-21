@@ -111,6 +111,15 @@ ENV HOME=/home/opencode \
 # nodejs.org publishes musl builds for x86_64, so install the Node LTS from
 # there when possible. Other architectures fall back to the unofficial-builds
 # mirror, which is also the runtime mirror for on-demand versions.
+#
+# `mise use -g` then activates that version by recording it in the baked mise
+# config. This is not optional: `mise install` only downloads a version, and
+# while nothing names it, every shim outside a project that declares Node
+# itself — `node`, `tsc`, `prettier`, `typescript-language-server`, an MCP
+# server such as `browse` — fails with "No version is set for shim". A global
+# config entry keeps the documented behavior: the pinned LTS is the default,
+# and `.nvmrc`, `.node-version`, `.tool-versions` or `mise.toml` in a project
+# still take precedence over it.
 RUN if [ "$(apk --print-arch)" = "x86_64" ]; then \
       MIRROR=https://nodejs.org/dist/; \
     else \
@@ -118,7 +127,8 @@ RUN if [ "$(apk --print-arch)" = "x86_64" ]; then \
     fi \
  && echo "Downloading Node ${NODE_VERSION} (musl)..." \
  && MISE_CACHE_DIR=/tmp/mise-cache MISE_NODE_MIRROR_URL="$MIRROR" mise install node@${NODE_VERSION} \
- && rm -rf /tmp/mise-cache
+ && rm -rf /tmp/mise-cache \
+ && mise use -g "node@${NODE_VERSION}"
 
 # TypeScript tooling at the versions published on build day. Node 25 and
 # newer no longer ship corepack, so install it from npm; it provides the
