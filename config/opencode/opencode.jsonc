@@ -18,6 +18,21 @@
     { "action": "shell", "resource": "*", "effect": "allow" },
     { "action": "webfetch", "resource": "*", "effect": "allow" }
   ],
+  // The browse MCP server gives the agent a real browser: `browse mcp` starts
+  // a local relay that the OpenCode Browse browser extension connects to, and
+  // the agent drives tabs in the user's own browser. The binary is baked into
+  // the image; a browser is attached once with `browse pair`, and relay state
+  // (relay token, pairing keys) lives on the state volume under
+  // ~/.local/share/browse. The relay binds 127.0.0.1 unless the entrypoint is
+  // asked to open it, see OPENCODE_BROWSER_RELAY in the env template.
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": ["browse", "mcp"]
+      }
+    }
+  },
   // TypeScript language server for the mounted project.
   "lsp": {
     "typescript": {
