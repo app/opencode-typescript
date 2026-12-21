@@ -1,9 +1,10 @@
 # OpenCode image for TypeScript development.
 #
-# The upstream OpenCode version and the Node LTS version are resolved by the
-# GitHub Actions workflow on every run and passed as build args. Do not
-# hardcode versions here: versions.json in the repository is the pinned
-# record, and the workflow is the source of truth for what gets built.
+# The upstream OpenCode version, the Node LTS version and the browse MCP
+# server version are resolved by the GitHub Actions workflow on every run and
+# passed as build args. Do not hardcode versions here: versions.json in the
+# repository is the pinned record, and the workflow is the source of truth for
+# what gets built.
 #
 # Secrets are never baked in. The runtime env template is copied to
 # /home/opencode/.env.example for the env-setup agent skill.
@@ -13,6 +14,7 @@
 # configuration is copied near the bottom.
 ARG OPENCODE_VERSION
 ARG NODE_VERSION
+ARG BROWSE_VERSION
 
 FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION}
 
@@ -20,10 +22,12 @@ ARG UID=1000
 ARG GID=1000
 ARG OPENCODE_VERSION
 ARG NODE_VERSION
+ARG BROWSE_VERSION
 
 # Recorded in the image for `docker image inspect` and troubleshooting.
 LABEL org.opencode-typescript.opencode="${OPENCODE_VERSION}" \
-      org.opencode-typescript.node="${NODE_VERSION}"
+      org.opencode-typescript.node="${NODE_VERSION}" \
+      org.opencode-typescript.browse="${BROWSE_VERSION}"
 
 # Toolchain for a TypeScript developer: GNU userland, git and the GitHub
 # CLI, search tools, JSON/YAML, a minimal Python, and the native build tools
@@ -125,10 +129,28 @@ RUN echo "Installing TypeScript tooling..." \
  && mise reshim \
  && rm -rf /home/opencode/.npm
 
+# The browse MCP server lets the agent drive the user's real browser through
+# the OpenCode Browse extension. It is an MCP server, not a JS plugin: the
+# npm package is a Node launcher over a native relay binary, and npm publishes
+# musl builds for x86_64 and arm64, so it runs on Alpine. The version comes in
+# as a build arg like the rest of the toolchain; `browse --version` fails the
+# build if the binary does not run on this architecture.
+#
+# The relay would otherwise update itself hourly with `npm install -g`, which
+# would drift the installed version away from the pinned record in
+# versions.json and from the documentation. The environment setting keeps it
+# at the version this image was built with and only reports new releases.
+RUN echo "Installing the browse MCP server..." \
+ && mise exec node -- npm install -g "@opencode/browse@${BROWSE_VERSION}" \
+ && rm -rf /home/opencode/.npm \
+ && mise reshim \
+ && browse --version
+ENV OPENCODE_BROWSER_AUTO_UPDATE=notify
+
 # World-writable permissions for the mise data directory, applied here rather
-# than at the bottom: /opt/mise only changes with the Node and TypeScript
-# layers above, so this heavy layer stays cached across configuration-only
-# edits.
+# than at the bottom: /opt/mise only changes with the Node, TypeScript and
+# browse layers above, so this heavy layer stays cached across
+# configuration-only edits.
 RUN chmod -R a+rwX /opt/mise
 
 # Bake the OpenCode configuration into the image. Secrets are not stored
@@ -160,6 +182,9 @@ WORKDIR /home/opencode/projects
 # `docker run ... image opencode serve --hostname 0.0.0.0 --port 4096`.
 # Any other command works too, for example
 # `docker run ... image opencode run "Explain this repository"`.
+# 4096 is the server port (server mode); 19988 is the browse relay the browser
+# extension connects to — publish it on the host loopback, see docs/browser.md.
 EXPOSE 4096
+EXPOSE 19988
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["opencode"]

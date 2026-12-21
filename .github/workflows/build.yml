@@ -26,6 +26,7 @@ jobs:
     outputs:
       opencode: ${{ steps.versions.outputs.opencode }}
       node: ${{ steps.versions.outputs.node }}
+      browse: ${{ steps.versions.outputs.browse }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -65,6 +66,7 @@ jobs:
           build-args: |
             OPENCODE_VERSION=${{ steps.versions.outputs.opencode }}
             NODE_VERSION=${{ steps.versions.outputs.node }}
+            BROWSE_VERSION=${{ steps.versions.outputs.browse }}
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest
@@ -77,6 +79,7 @@ jobs:
         env:
           SMOKE_PASSWORD: smoke-test-password
           OPENCODE_VERSION: ${{ steps.versions.outputs.opencode }}
+          BROWSE_VERSION: ${{ steps.versions.outputs.browse }}
         run: |
           set -euo pipefail
           IMAGE="${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:oc-${{ steps.versions.outputs.opencode }}-node${{ steps.versions.outputs.node }}"
@@ -101,7 +104,8 @@ jobs:
           CURRENT="$(jq -cS . versions.json)"
           NEW="$(jq -cnS --arg oc "${{ steps.versions.outputs.opencode }}" \
             --arg node "${{ steps.versions.outputs.node }}" \
-            '{opencode: $oc, node: $node}')"
+            --arg browse "${{ steps.versions.outputs.browse }}" \
+            '{browse: $browse, node: $node, opencode: $oc}')"
           if [[ "$CURRENT" == "$NEW" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -113,7 +117,8 @@ jobs:
         run: |
           jq -cnS --arg oc "${{ steps.versions.outputs.opencode }}" \
             --arg node "${{ steps.versions.outputs.node }}" \
-            '{opencode: $oc, node: $node}' > versions.json
+            --arg browse "${{ steps.versions.outputs.browse }}" \
+            '{browse: $browse, node: $node, opencode: $oc}' > versions.json
 
       - name: Create pull request with updated pins
         if: steps.diff.outputs.changed == 'true'
@@ -158,12 +163,13 @@ jobs:
           UPDATE_PINS_RESULT: ${{ needs.update-pins.result }}
           OPENCODE: ${{ needs.build.outputs.opencode }}
           NODE: ${{ needs.build.outputs.node }}
+          BROWSE: ${{ needs.build.outputs.browse }}
         run: |
           set -euo pipefail
           now="$(date -u '+%Y-%m-%d %H:%M') UTC"
           if [[ "$BUILD_RESULT" == "success" && "$UPDATE_PINS_RESULT" == "success" ]]; then
             color=green
-            message="${now} · oc ${OPENCODE:-?} / node ${NODE:-?}"
+            message="${now} · oc ${OPENCODE:-?} / node ${NODE:-?} / browse ${BROWSE:-?}"
           else
             color=red
             message="${now} · failed"
