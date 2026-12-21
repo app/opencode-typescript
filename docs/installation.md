@@ -24,7 +24,7 @@ From the project directory you want the agent to work in:
 Podman:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -34,7 +34,7 @@ podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
 Docker (the same, with `--user` instead of `--userns`):
 
 ```bash
-docker run -it --rm --name "opencode-$$" --user "$(id -u):$(id -g)" \
+docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -67,7 +67,7 @@ has the models. The same credential can be stored from the host without the
 TUI:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest opencode auth login openrouter
@@ -87,7 +87,7 @@ current folder, which is on the host), or copy
 `.gitignore`, and pass it on the run command:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -121,7 +121,9 @@ install -m755 /tmp/opencode-ts "$HOME/.local/bin/opencode-ts"
 Then run `opencode-ts` from the project directory (`opencode-ts -r
 ../frontend` mounts a sibling read-only, `OPENCODE_TS_RUN_ARGS="-p 4096:4096"`
 publishes the port in server mode, `opencode-ts --browse` publishes the browse
-relay port and prints the pairing reminder). It is optional: every launcher flag
+relay port and prints the pairing reminder). It pulls the current image on
+every start (`OPENCODE_TS_PULL=always` is the default, `missing` keeps a local
+image and starts offline). It is optional: every launcher flag
 has a plain `run` equivalent shown in [Usage](usage.md).
 
 ## Image tags

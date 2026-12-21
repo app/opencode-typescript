@@ -10,7 +10,7 @@ project directory:
 Podman:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -20,7 +20,7 @@ podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
 Docker (the same, with `--user` instead of `--userns`):
 
 ```bash
-docker run -it --rm --name "opencode-$$" --user "$(id -u):$(id -g)" \
+docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -36,7 +36,13 @@ same way (Docker: the same command with `docker ps`):
 podman ps --format "table {{.ID}}\t{{.Status}}\t{{.Names}}\t{{.Ports}}" | grep opencode
 ```
 
-No server, no published port, and nothing installed on the host. The project
+No server, no published port, and nothing installed on the host. The
+`--pull always` in these commands keeps the rolling image current: every start
+compares the tag with the registry and downloads only what changed, which costs
+about a second when nothing did. Drop the flag, or pass `--pull missing`, to
+start offline from the local image (see
+[Troubleshooting](troubleshooting.md#the-container-does-not-start-and-mentions-the-registry)).
+The project
 directory is mounted read-write at `/home/opencode/projects/<name>`; when it
 is the only project mount, OpenCode starts inside it, so the TUI opens your
 project directly. If you have a `.env` file (see
@@ -60,7 +66,7 @@ two-way clipboard access, install:
 Server mode is an explicit command on top of the same image:
 
 ```bash
-podman run -d --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 -p 4096:4096 \
+podman run -d --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 -p 4096:4096 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --env-file .env \
@@ -105,7 +111,7 @@ browser once. Publish the relay port on the host loopback and let the
 entrypoint bind the relay inside the container:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
@@ -192,7 +198,7 @@ The entrypoint execs the command you pass, so any other opencode command or a
 shell works — append it to the run command:
 
 ```bash
-podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest \

@@ -26,6 +26,11 @@
 #   OPENCODE_TS_STATE     state volume name (default: opencode-state-$(id -un),
 #                         one volume per user)
 #   OPENCODE_TS_RUN_ARGS  extra raw engine run arguments (for example -p 4096:4096)
+#   OPENCODE_TS_PULL      always (default), missing or never — passed to the
+#                         engine as --pull. The image is a rolling build, so
+#                         `always` starts the current build; use `missing` to
+#                         skip the registry lookup (offline work) or `never` to
+#                         insist on the local image.
 #   OPENCODE_TS_BROWSE    1 enables --browse: publish the browse relay on the
 #                         host loopback and bind it inside the container
 #   OPENCODE_TS_BROWSE_PORT
@@ -93,6 +98,17 @@ podman | docker) ;;
 esac
 
 IMAGE="${OPENCODE_TS_IMAGE:-ghcr.io/app/opencode-typescript:latest}"
+# The image is rebuilt daily, so the default is to check the registry on every
+# start (the tag comparison costs a second when nothing changed). `missing`
+# keeps a local image without touching the network, `never` refuses to pull.
+PULL="${OPENCODE_TS_PULL:-always}"
+case "$PULL" in
+always | missing | never) ;;
+*)
+  echo "Unsupported OPENCODE_TS_PULL value: $PULL (use always, missing or never)." >&2
+  exit 2
+  ;;
+esac
 PROJECT_DIR="$(realpath "${OPENCODE_TS_PROJECT:-$PWD}")"
 PROJECT_NAME="$(basename "$PROJECT_DIR")"
 STATE_VOLUME="${OPENCODE_TS_STATE:-opencode-state-$(id -un)}"
@@ -103,13 +119,18 @@ STATE_VOLUME="${OPENCODE_TS_STATE:-opencode-state-$(id -un)}"
 CONTAINER_HOME="/home/opencode"
 CONTAINER_PROJECT="${CONTAINER_HOME}/projects/${PROJECT_NAME}"
 
-if [[ "$ENGINE" == "podman" ]] && ! podman image exists "$IMAGE"; then
-  echo "Image $IMAGE not found. Pull it with: podman pull $IMAGE" >&2
-  exit 1
-fi
-if [[ "$ENGINE" == "docker" ]] && ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  echo "Image $IMAGE not found. Pull it with: docker pull $IMAGE" >&2
-  exit 1
+# When pulling is disabled the engine would fail with its own generic message,
+# so name the missing image and the fix. With `always` or `missing` the engine
+# fetches the image itself, so no local check is needed.
+if [[ "$PULL" == "never" ]]; then
+  if [[ "$ENGINE" == "podman" ]] && ! podman image exists "$IMAGE"; then
+    echo "Image $IMAGE not found and OPENCODE_TS_PULL is never. Pull it with: podman pull $IMAGE" >&2
+    exit 1
+  fi
+  if [[ "$ENGINE" == "docker" ]] && ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "Image $IMAGE not found and OPENCODE_TS_PULL is never. Pull it with: docker pull $IMAGE" >&2
+    exit 1
+  fi
 fi
 
 # --- Env file --------------------------------------------------------------
@@ -243,6 +264,7 @@ fi
 exec "$ENGINE" run --interactive --tty --rm \
   --name "$CONTAINER_NAME" \
   --init \
+  --pull "$PULL" \
   --detach-keys "ctrl-],ctrl-q" \
   ${ENGINE_ARGS[@]+"${ENGINE_ARGS[@]}"} \
   ${PUBLISH[@]+"${PUBLISH[@]}"} \

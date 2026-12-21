@@ -21,7 +21,7 @@ replace `--userns=keep-id:uid=1000,gid=1000` with
 `--user "$(id -u):$(id -g)"`):
 
 ```bash
-podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
+podman run -it --rm --pull always --userns=keep-id:uid=1000,gid=1000 \
   --name "opencode-$$" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
   -v opencode-state-$(id -un):/home/opencode/.local \
@@ -31,7 +31,9 @@ podman run -it --rm --userns=keep-id:uid=1000,gid=1000 \
 
 That starts the TUI for the user. The project is mounted read-write; the
 `opencode-state-<user>` volume keeps credentials and the session database.
-See [Installation](docs/installation.md) for models and the env file, and
+`--pull always` keeps the local image current (the tag is rebuilt daily and a
+comparison costs about a second when nothing changed); drop it for offline
+work. See [Installation](docs/installation.md) for models and the env file, and
 [Usage](docs/usage.md) for mounts and other commands.
 
 Secrets: put `NAME=value` lines in `.env` and add `--env-file .env`; never
@@ -43,7 +45,7 @@ print or commit them. The variable table is in
 Start server mode with a password you choose (`change-me` below):
 
 ```bash
-podman run -d --rm \
+podman run -d --rm --pull always \
   --name "opencode-$$" \
   --userns=keep-id:uid=1000,gid=1000 -p 4096:4096 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
