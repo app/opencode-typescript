@@ -5,7 +5,9 @@
 
 A container image that runs [OpenCode](https://opencode.ai) for TypeScript
 development. Nothing to install: one run command from your project directory
-and the agent is working — the TUI opens inside the container.
+and the agent is working — the TUI opens inside the container. Building
+something that runs in a browser? The agent drives your real one: it clicks
+through the UI you just wrote, reads console errors, screenshots the page.
 
 ## Quick start
 
@@ -31,17 +33,22 @@ docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)
   ghcr.io/app/opencode-typescript:latest
 ```
 
+Building for the browser? Add `-p 127.0.0.1:19988:19988` and
+`-e OPENCODE_BROWSER_RELAY=0.0.0.0` to either command — 19990 instead of 19988
+if that port is taken — then install the OpenCode Browse extension and run
+`browse pair` in the container: the agent works in your real browser, in the
+tabs and logins you already have ([Browser control](docs/browser.md)).
+
 For two-way clipboard support between the TUI and the host, install kitty
 (Linux) or iTerm2 (macOS) — see [Usage](docs/usage.md#terminal).
 
-The TUI opens on OpenCode's free built-in model — start typing, no key
-needed.
-For other models, connect OpenRouter with the TUI's `/connect` command and
-pick a model in the model picker. See [Installation](docs/installation.md).
+The TUI opens on OpenCode's free built-in model — start typing, no key needed.
+Other models: connect OpenRouter with the TUI's `/connect` command, see
+[Installation](docs/installation.md).
 
 To pass secrets, add `--env-file` with a file of `NAME=value` lines (or
-`-e NAME=value` for one). Most common variables (the full list:
-[Passing secrets](docs/usage.md#passing-secrets)):
+`-e NAME=value` for one). Common variables, full list in
+[Passing secrets](docs/usage.md#passing-secrets):
 
 | Variable             | Purpose                               |
 | -------------------- | ------------------------------------- |
@@ -51,24 +58,21 @@ To pass secrets, add `--env-file` with a file of `NAME=value` lines (or
 
 ## The image
 
-- **Rolling latest.** GitHub Actions builds and publishes the image to GHCR on
-  every push and on a schedule, always with the current upstream OpenCode,
-  Node LTS and browse versions. Tags: `latest`,
-  `oc-<opencode-version>-node<node-version>`, `<YYYYMMDD>`; the quick start
-  above passes `--pull always`, so a start uses the newest build — see
-  [Updating](docs/updating.md).
+- **Browser control, for web apps.** The `browse` MCP server is built in, so
+  the agent checks its own work in a real browser: clicks through your UI,
+  reads console and network output, screenshots the result, uses the logins you
+  already have — see [Browser control](docs/browser.md).
 - **TypeScript toolchain.** Current Node LTS via mise, TypeScript and the
   TypeScript language server, Prettier, pnpm/yarn, git and the usual agent
   tooling — see [Toolchain](docs/toolchain.md).
-- **Browser control.** The `browse` MCP server is built in, so the agent can
-  drive your real browser through the OpenCode Browse extension — see
-  [Browser control](docs/browser.md).
-- **Multi-arch.** Built for `linux/amd64` and `linux/arm64`: on an Apple
-  Silicon Mac the engine pulls the arm64 variant and the image runs
-  natively.
-- **Non-root.** The agent never runs as root: on Podman it is the image's
-  uid 1000 mapped onto your host user, on Docker your host UID, with a
-  restricted sudo policy.
+- **Rolling latest.** Rebuilt and published to GHCR on every push and on a
+  schedule, always with the current upstream OpenCode, Node LTS and browse
+  versions. Tags: `latest`, `oc-<opencode-version>-node<node-version>`,
+  `<YYYYMMDD>`; `--pull always` above keeps a start current — [Updating](docs/updating.md).
+- **Multi-arch.** `linux/amd64` and `linux/arm64`: on Apple Silicon the engine
+  pulls the arm64 variant and the image runs natively.
+- **Non-root.** The agent never runs as root: on Podman the image's uid 1000
+  mapped onto your host user, on Docker your host UID, with restricted sudo.
 
 ## Three kinds of users
 
@@ -77,10 +81,8 @@ To pass secrets, add `--env-file` with a file of `NAME=value` lines (or
 - An external agent — server mode plus the HTTP API (Basic auth, username
   `opencode`); its entry point is [AGENTS.md](AGENTS.md).
 
-Server mode is an explicit command
-(`opencode serve --hostname 0.0.0.0 --port 4096`); see
-[Usage](docs/usage.md) and [Access](docs/api.md). Running OpenCode in
-Kubernetes: [Kubernetes](docs/kubernetes.md).
+Server mode is an explicit command (`opencode serve --hostname 0.0.0.0 --port
+4096`): [Usage](docs/usage.md), [Access](docs/api.md), [Kubernetes](docs/kubernetes.md).
 
 ## Documentation
 
@@ -91,7 +93,7 @@ Kubernetes: [Kubernetes](docs/kubernetes.md).
 | [Access](docs/api.md)                      | TUI, web UI and the HTTP API for agents, Basic auth, OpenAPI      |
 | [Kubernetes](docs/kubernetes.md)           | Deployment, Service and Secret examples for server mode           |
 | [Toolchain](docs/toolchain.md)             | Installed tools, Node.js and mise, installing extra packages      |
-| [Browser control](docs/browser.md)         | The browse MCP server, publishing the relay, pairing a browser    |
+| [Browser control](docs/browser.md)         | For web apps: the agent drives your real browser, pairing, ports  |
 | [Architecture](docs/architecture.md)       | Repository layout, the image, the GitHub Actions pipeline         |
 | [Updating](docs/updating.md)               | How versions are resolved and how image releases work             |
 | [Security notes](docs/security.md)         | Trust model and secret handling                                   |

@@ -1,9 +1,16 @@
 # Browser control (browse)
 
-The image ships [browse](https://opencode.ai/product/browse) as an MCP server,
-so the agent can drive a real browser: your tabs, your logins, your browser.
-No browser is installed inside the container — the commands run in a browser on
-your machine. Upstream guide: [the browse README](https://github.com/anomalyco/browse).
+**If you build anything that runs in a browser — a web app, a site, an admin
+panel — this is the part of the image worth turning on.** The agent normally
+judges its own changes by reading the source it just wrote. With browser
+control it opens the page instead, clicks the button, reads the console error,
+looks at the screenshot, and fixes what is actually wrong on screen.
+
+It works through [browse](https://opencode.ai/product/browse), an MCP server
+shipped in the image, and it drives a real browser: your tabs, your logins,
+your browser. No browser is installed inside the container — the commands run
+in a browser on your machine. Upstream guide:
+[the browse README](https://github.com/anomalyco/browse).
 
 ## How it fits together
 
