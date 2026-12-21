@@ -74,6 +74,29 @@ alternatives.
 - Native builds: `gcc`/`g++`, `make`, Linux headers and the Node headers
   needed by `node-gyp` are available.
 
+## Browser
+
+The `browse` MCP server is configured for every session: it drives the user's
+real browser through the OpenCode Browse extension, in tabs the agent opens or
+tabs the user lends it. Use it when a task needs a rendered page, a screenshot,
+or a site the user is already logged in to.
+
+- `browse status` reports the relay, the connected browsers and what to do when
+  something is missing; ask the user before attaching another browser.
+- `browse pair` prints a one-time code the user enters in the extension;
+  `browse pair --list` and `browse pair --revoke <browser>` manage pairings.
+- Never run `browse install`: browse is already wired up in this image, and
+  install rewrites agent configurations and opens the browser store. Do not
+  install a browser inside the container either — browse drives the user's own
+  browser.
+- If no browser is connected, `browse status` names the cause; tell the user the
+  host-side step that is missing (publish the relay port, install the extension,
+  pair once) instead of working around it.
+- When only a person can go further (a login, 2FA, a payment), use `handoff`
+  rather than handling credentials yourself.
+- The MCP tools are the primary interface; `browse --help` and
+  `browse <tool> --help` document the CLI form for scripting.
+
 ## Git and forges
 
 - Commits use `GIT_AUTHOR_*` and `GIT_COMMITTER_*` when they are set. Do not

@@ -1,0 +1,147 @@
+# Browser control (browse)
+
+The image ships [browse](https://opencode.ai/product/browse) as an MCP server,
+so the agent can drive a real browser: your tabs, your logins, your browser.
+No browser is installed inside the container — the commands run in a browser on
+your machine. Upstream guide: [the browse README](https://github.com/anomalyco/browse).
+
+## How it fits together
+
+- OpenCode starts `browse mcp` (the baked configuration already declares it).
+  It is an MCP server, not a JS plugin: a small process that starts a local
+  relay in the container, listening on port **19988**.
+- The **OpenCode Browse extension** in your browser connects to that relay and
+  executes the agent's commands there, through the browser's own debugging
+  protocol. The browser shows its "started debugging" bar while it works.
+- The agent works in tabs it opened itself (grouped and collapsed) or tabs you
+  lend it from the toolbar. When a site needs a human — a login, 2FA, a
+  payment — it hands the tab back and waits for you to click **Continue**.
+
+Two things must be true before the first use: the relay port is reachable from
+your browser, and the browser is paired with the relay.
+
+## Publish the relay
+
+With the launcher:
+
+```bash
+opencode-ts --browse
+```
+
+That publishes the relay on the host loopback
+(`127.0.0.1:19988 -> container 19988`, never the LAN) and asks the entrypoint
+to bind the relay to the container interfaces. It prints the pairing reminder
+before starting. Another host port:
+
+```bash
+OPENCODE_TS_BROWSE_PORT=19944 opencode-ts --browse
+```
+
+Any port other than 19988 means typing the relay address into the extension
+options, because the extension only probes browse's own ports (19988 and
+19990-19997) by itself.
+
+With a plain `podman run` / `docker run`, add both parts — the publication and
+the bind:
+
+```bash
+-p 127.0.0.1:19988:19988 -e OPENCODE_BROWSER_RELAY=0.0.0.0
+```
+
+The relay binds `127.0.0.1` by default, which a published container port cannot
+reach; `OPENCODE_BROWSER_RELAY` is the address the entrypoint binds it to
+(`0.0.0.0` inside a container; browse accepts only `0.0.0.0` and `127.0.0.1`).
+Only the extension link opens up: the relay's own HTTP API stays on loopback.
+The launcher sets the variable, so pairing survives a container restart. With
+`--network=host` no publication is needed, but then the relay is reachable from
+the LAN too — see [Security notes](security.md).
+
+## Pair the browser
+
+Install the extension once (Chrome Web Store for Chrome, Edge, Brave, Arc,
+Vivaldi and Chromium; Firefox is supported in beta — `browse extension` inside
+the container prints the link), then pair it with this relay. Podman:
+
+```bash
+name="$(podman ps --format '{{.Names}}' | grep '^opencode-' | head -n1)"
+podman exec -it --detach-keys="ctrl-],ctrl-q" "$name" browse pair
+```
+
+Docker: the same with `docker ps` and `docker exec`. The command prints a
+one-time code (valid for 10 minutes). In the browser open
+**Extensions → browse → Options**, expand **advanced**, put the code under
+**Pairing code** and click **Connect**; set **Relay address** to
+`localhost:<port>` if you published another port. Check the result:
+
+```bash
+podman exec "$name" browse status
+```
+
+Pairing state (relay identity, per-browser keys, the relay token) lives in
+`~/.local/share/browse`, which is on the `opencode-state-<user>` volume — a
+paired browser stays paired after the container is re-created, and only a new
+browser or a removed volume needs a new code. The relay log is
+`~/.local/state/browse/logs/relay.log`.
+
+## Use it
+
+Ask the agent for something concrete: _"open news.ycombinator.com and tell me
+the top story"_. It gets tools such as `navigate`, `snapshot`, `click`, `fill`,
+`screenshot`, `network`, `handoff` and `settings`; the [browse
+README](https://github.com/anomalyco/browse#tools) lists them. The same
+commands exist as a CLI, so the agent can also script them in its shell:
+
+```sh
+browse navigate https://example.com
+browse snapshot --tab "<tab-id>"
+```
+
+## Updates
+
+A relay normally checks for a new release hourly and installs it with
+`npm install -g`. That would drift the version away from the pin this image was
+built with, so the image sets `OPENCODE_BROWSER_AUTO_UPDATE=notify`: new
+releases are reported in `browse status` and in the extension options, and
+nothing is installed. To get the newer version, pull a newer image — the
+version is resolved and pinned like the rest of the toolchain, see
+[Updating](updating.md).
+
+## Security
+
+- The extension can do whatever your logged-in profile can. Pair a profile you
+  trust the agent with; browse keeps the agent to tabs it opened, and supports
+  `allowedOrigins` and `readOnly` tab options as guardrails, not as a data
+  boundary.
+- Every request to the relay needs the token in `~/.local/share/browse/relay-token`;
+  browsers authenticate with per-browser keys exchanged through a one-time
+  pairing code. Treat the state volume as sensitive
+  ([Security notes](security.md)).
+- The published port binds `127.0.0.1` on the host: only processes on your
+  machine can reach the relay, and the connection is not encrypted by browse —
+  do not expose the port to a network you do not trust.
+
+## Kubernetes
+
+The manifests in `k8s/` publish only the server port. To drive a browser with a
+pod, add `OPENCODE_BROWSER_RELAY: "0.0.0.0"` to the pod environment (the
+`Secret` or the container `env`), forward the relay port, and pair through
+`kubectl`:
+
+```bash
+kubectl port-forward deploy/opencode 19988:19988
+kubectl exec -it deploy/opencode -- browse pair
+```
+
+## Troubleshooting
+
+`browse status` inside the container names the problem (no browser paired,
+relay not reachable, extension out of date) and says what to do next.
+Host-side failures, including the MCP server exiting at once, are in
+[Troubleshooting](troubleshooting.md).
+
+## See also
+
+- [Toolchain](toolchain.md) — how browse is installed and versioned in the image
+- [Usage](usage.md) — run commands, mounts and environment variables
+- [Security notes](security.md) — trust model and state volume
+- [Troubleshooting](troubleshooting.md) — common failures

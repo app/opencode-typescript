@@ -33,8 +33,9 @@
 - The `OPENCODE_PASSWORD` (or the generated one printed to the log) protects
   the HTTP API with Basic auth in server mode. Keep the log private when the
   password is generated.
-- The state volume (`/home/opencode/.local`) holds provider credentials and
-  the session database; treat it as sensitive.
+- The state volume (`/home/opencode/.local`) holds provider credentials, the
+  session database and the browse relay state (relay identity, relay token and
+  the per-browser pairing keys); treat it as sensitive.
 - Never commit a `.env` file. The `env-setup` skill keeps the agent from
   writing secrets into the repository and reminds about `chmod 600`.
 
@@ -46,3 +47,18 @@
   not listen on any port.
 - Pairing links are single-use and expire in 5 minutes; web sessions last
   30 days and are revoked when the password changes.
+- The browse relay listens on `127.0.0.1:19988` inside the container, which no
+  other machine can reach. It is bound to `0.0.0.0` (through
+  `OPENCODE_BROWSER_RELAY`) only so that a published host port can reach it: the
+  launcher publishes it on `127.0.0.1`, never on the LAN, and browse exposes the
+  extension link on the open bind, not its HTTP API. The relay still requires a
+  one-time pairing code per browser plus the relay token from the state volume
+  for every request, but the link is not encrypted by browse — do not publish
+  the port on a network you do not trust, and note that `--network=host`
+  publishes it on the LAN.
+- A paired browser is the agent's access to that browser profile: it can open
+  and change what your logged-in profile can. browse keeps the agent to tabs it
+  opened or tabs you lend it, and its `allowedOrigins` and `readOnly` tab
+  options are guardrails, not a data boundary. Pair a profile you trust the
+  agent with, and revoke a browser with `browse pair --revoke <browser>` when
+  you no longer want it connected. See [Browser control](browser.md).

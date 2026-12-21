@@ -7,6 +7,17 @@ idiomatic_version_file_enable_tools = ["node"]
 http_timeout = "300s"
 http_retries = 5
 
+# The projects under /home/opencode/projects are the user's own code: trust
+# their configs (a mise.toml with [env], hooks or templates) without a
+# per-project trust record. Records are created by an interactive `mise` run
+# and stored under ~/.local/state/mise, so a shim started without a terminal
+# — an MCP server such as browse, a language server, a formatter — in a
+# project nobody has trusted yet cannot ask and exits 1. Trusting the projects
+# path here, baked into the image, keeps every project working, including ones
+# mounted later or seen for the first time. Outside that path an untrusted
+# config still stops a shim: run `mise trust` there if you need one.
+trusted_config_paths = ["/home/opencode/projects"]
+
 [settings.node]
 # Alpine is musl-only: prebuilt musl binaries, no source builds. The pinned
 # Node LTS is installed at image build time (see Containerfile); this mirror

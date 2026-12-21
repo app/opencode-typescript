@@ -119,9 +119,10 @@ before committing; it pads tables so they stay aligned in a terminal.
 ## Rules
 
 - **Versions are never hardcoded** in the `Containerfile` or the workflow.
-  `scripts/resolve-versions.sh` resolves the current OpenCode and Node LTS at
-  CI time; `versions.json` is the pinned record and is updated only by the
-  `update-pins` bot PR.
+  `scripts/resolve-versions.sh` resolves the current OpenCode, Node LTS and
+  `@opencode/browse` versions at CI time; `versions.json` (three keys) is the
+  pinned record and is updated only by the `update-pins` bot PR. A new global
+  npm tool follows the same rule: resolve it, pin it, pass it as a build arg.
 - **Secrets are host-side only.** Never commit a `.env` file, never print or
   echo tokens. `.env.example` is the template; it is baked into the image at
   `/home/opencode/.env.example` for the `env-setup` agent skill.

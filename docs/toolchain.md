@@ -12,6 +12,7 @@ is baked with the configuration
 | Data       | `jq`, `yq`                                                                                                 |
 | Node.js    | `mise`, current Node LTS, `npm`, `pnpm`, `yarn`                                                            |
 | TypeScript | `typescript` (`tsc`), `typescript-language-server`, `prettier`                                             |
+| Browser    | `browse` (MCP server and local relay for the OpenCode Browse extension)                                    |
 | Python     | `python3`, `uv`                                                                                            |
 | Git        | `git`, `openssh-client`, `gh`, `glab`                                                                      |
 | Build      | `gcc`/`g++`, `make`, `linux-headers`, `pkgconf`, `openssl-dev` (node-gyp)                                  |
@@ -34,12 +35,37 @@ nodejs.org, other versions and architectures use the slow
 (installed from npm, since Node 25 no longer ships it) and follow
 `packageManager` in `package.json`.
 
+The baked mise config trusts the configuration of the mounted projects
+(`trusted_config_paths` covers `/home/opencode/projects`). A shim started
+without a terminal — an MCP server such as `browse`, a language server, a
+formatter — cannot answer a trust prompt, so in a project whose `mise.toml`
+nobody has trusted yet it would exit with an error instead of running. Outside
+the projects directory, trust a config once with `mise trust`.
+
 ## TypeScript
 
 `typescript`, `typescript-language-server` and `prettier` are installed
 globally for the pinned Node at build time. The language server is wired into
 OpenCode through the baked configuration (`lsp.typescript`), covering
 `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`.
+
+## Browse
+
+`browse` is installed globally for the pinned Node as well, at the version the
+workflow resolves from npm (`browse` in `versions.json`, passed as the
+`BROWSE_VERSION` build arg). The npm package is a small Node launcher over a
+native relay binary; npm publishes musl builds for x86_64 and arm64, so the
+same install works on both architectures of the image. It needs Node 22 or
+newer, so a project that pins an older Node with `.nvmrc` gets no working
+`browse` shim — switch that project to a supported version when you want the
+browser tools.
+
+It is registered as a local MCP server in the baked configuration
+(`mcp.servers.browse`), so every session gets the browser tools. It is not a
+browser in the container: it drives a browser on the host through a browser
+extension and a local relay on port 19988. Pairing, relay ports and the
+`OPENCODE_BROWSER_AUTO_UPDATE=notify` the image sets are covered in
+[Browser control](browser.md).
 
 ## Python
 

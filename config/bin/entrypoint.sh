@@ -45,6 +45,19 @@ if [[ -n "${GITLAB_TOKEN:-}" || -n "${FORGEJO_TOKEN:-}${FORGEJO_URL:-}" ]]; then
   git config --global credential.helper store
 fi
 
+# Browse: the MCP server drives the user's real browser through a local relay
+# that the browser extension connects to. The relay binds 127.0.0.1, which a
+# published container port cannot reach, so whoever publishes the port also
+# asks for this bind. The variable holds the address to bind (0.0.0.0 inside a
+# container is the usual value); only the extension link opens up, the relay's
+# HTTP API stays on loopback and a browser still needs a pairing code.
+# Best-effort: a missing or broken browse CLI only means the relay stays
+# unreachable through the published port.
+if [[ -n "${OPENCODE_BROWSER_RELAY:-}" ]]; then
+  browse set hostname "${OPENCODE_BROWSER_RELAY}" >/dev/null 2>&1 ||
+    echo "entrypoint: warning: could not bind the browse relay to ${OPENCODE_BROWSER_RELAY}; it stays unreachable through the published port" >&2
+fi
+
 # OpenCode works in the current directory. When exactly one project is
 # mounted under /home/opencode/projects, start inside it so the TUI opens
 # the project directly. With zero or several mounts the workspace stays

@@ -20,6 +20,11 @@ directory.
   credentials, the session database, user-installed tools (`$HOME/.local`)
   and caches. It survives container restarts; the rest of the container
   filesystem does not.
+- The browse relay keeps its state under `~/.local/share/browse` (relay
+  identity, relay token, the paired browsers) and writes
+  `~/.local/state/browse/logs/relay.log`. Both are on the state volume, so a
+  browser stays paired across restarts — do not delete them: it would silently
+  un-pair the user's browsers.
 - `/home/opencode/.config/opencode` is baked into the image (instructions,
   skills, OpenCode configuration). Do not edit it: changes disappear when the
   container restarts and are overwritten by the next image.
@@ -32,8 +37,9 @@ directory.
 The entrypoint runs before the command: it defaults the git author and
 committer identity to `opencode-agent` (overridden by the `GIT_AUTHOR_*` and
 `GIT_COMMITTER_*` variables), configures git credentials for the forge host
-from `GH_TOKEN`, `GITLAB_TOKEN` or `FORGEJO_TOKEN` when set, `cd`s into the
-project when it is the only mount, and execs the command.
+from `GH_TOKEN`, `GITLAB_TOKEN` or `FORGEJO_TOKEN` when set, binds the browse
+relay to the address in `OPENCODE_BROWSER_RELAY` when that variable is set,
+`cd`s into the project when it is the only mount, and execs the command.
 
 ## Commands and packages
 

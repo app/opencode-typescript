@@ -4,7 +4,8 @@
 #
 # Assert the image default stays the interactive TUI, start the server
 # explicitly, wait for GET /api/info with Basic auth, check the reported
-# version, and verify the agent guides are baked in.
+# version, verify the browse MCP server is installed and configured, and
+# verify the agent guides are baked in.
 #
 # Usage: smoke-test.sh <amd64|arm64> <image>
 #
@@ -26,6 +27,7 @@ arm64) wait_rounds=90 ;;
 *) usage ;;
 esac
 : "${OPENCODE_VERSION:?OPENCODE_VERSION is required}"
+: "${BROWSE_VERSION:?BROWSE_VERSION is required}"
 : "${SMOKE_PASSWORD:?SMOKE_PASSWORD is required}"
 
 name="opencode-smoke-${arch}"
@@ -64,6 +66,19 @@ if [[ -n "$version" && "$version" != "$OPENCODE_VERSION" ]]; then
   echo "Server version mismatch: expected $OPENCODE_VERSION, got $version." >&2
   exit 1
 fi
+
+# The browse MCP server must be installed at the pinned version (the binary
+# runs on this architecture) and wired into the baked configuration.
+browse_out="$(docker exec "$name" sh -c 'browse --version 2>&1' || true)"
+if [[ "$browse_out" != *"$BROWSE_VERSION"* ]]; then
+  echo "browse version mismatch: expected $BROWSE_VERSION, got '${browse_out:-not installed}'." >&2
+  exit 1
+fi
+if ! docker exec "$name" grep -q '"browse"' /home/opencode/.config/opencode/opencode.jsonc; then
+  echo "The baked configuration has no browse MCP server entry." >&2
+  exit 1
+fi
+echo "browse MCP server ready (linux/${arch})"
 
 # The agent guides must be baked with the configuration.
 for guide in workspace typescript troubleshooting; do

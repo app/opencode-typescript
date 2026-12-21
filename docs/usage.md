@@ -97,12 +97,35 @@ docker exec -it --detach-keys="ctrl-],ctrl-q" "$name" opencode pair
 and open the printed link in a browser. The [HTTP API](api.md#http-api-agents)
 is available under Basic auth on the same port.
 
+## Control a browser (optional)
+
+The image ships the browse MCP server, so the agent can drive a browser on your
+host. Two things are needed: reach the relay from that browser, and pair the
+browser once. Publish the relay port on the host loopback and let the
+entrypoint bind the relay inside the container:
+
+```bash
+podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
+  -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
+  -v opencode-state-$(id -un):/home/opencode/.local \
+  --detach-keys="ctrl-],ctrl-q" \
+  -p 127.0.0.1:19988:19988 \
+  -e OPENCODE_BROWSER_RELAY=0.0.0.0 \
+  ghcr.io/app/opencode-typescript:latest
+```
+
+The launcher wraps the same two flags as `opencode-ts --browse`. The extension,
+the pairing code and the relay variables
+(`OPENCODE_BROWSER_RELAY`, `OPENCODE_BROWSER_PORT`,
+`OPENCODE_BROWSER_AUTO_UPDATE`) are covered in
+[Browser control](browser.md) and in `.env.example`.
+
 ## Mounts
 
 | Host path                      | Container path                   | Purpose                                                                          |
 | ------------------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
 | your project directory         | `/home/opencode/projects/<name>` | the agent's working project; OpenCode starts inside it when it is the only mount |
-| `opencode-state-<user>` volume | `/home/opencode/.local`          | credentials and the session database, one per user                               |
+| `opencode-state-<user>` volume | `/home/opencode/.local`          | credentials, the session database and browser pairing state, one per user        |
 
 - User mapping: `--userns=keep-id:uid=1000,gid=1000` (Podman) runs the agent
   as the image's built-in user, uid/gid 1000, mapped onto your host user, so

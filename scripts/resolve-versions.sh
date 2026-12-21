@@ -5,6 +5,7 @@
 # Prints KEY=VALUE lines to stdout:
 #   opencode=<semver>  latest stable release of the upstream OpenCode image
 #   node=<semver>      newest Node LTS the arm64 musl mirror provides
+#   browse=<semver>    latest stable release of the browse MCP server
 #
 # Used by the GitHub Actions workflow. The update-pins job compares the
 # result against versions.json in the repository and opens a pull request
@@ -18,6 +19,10 @@ UPSTREAM_REPO="anomalyco/opencode"
 # It publishes a new Node release days after nodejs.org does, so the URL is
 # overridable for tests.
 UNOFFICIAL_MIRROR="${UNOFFICIAL_MIRROR:-https://unofficial-builds.nodejs.org/download/release}"
+
+# The npm registry that publishes the browse MCP server (@opencode/browse).
+# Overridable for tests.
+NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org}"
 
 # How many newest LTS releases to consider while looking for one the mirror
 # has already built.
@@ -44,6 +49,14 @@ latest_opencode() {
   rm -f "$hdr"
   printf '%s\n' "$tags" |
     grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true
+}
+
+# The newest stable release of the browse MCP server. The registry's `latest`
+# dist-tag never points at the `-dev.N` prereleases, so reading it is enough;
+# the Containerfile installs exactly this version from npm.
+latest_browse() {
+  curl -fsS "${NPM_REGISTRY}/@opencode/browse" |
+    jq -r '.["dist-tags"].latest // empty'
 }
 
 # Print "available", "missing" or "error" for the linux-arm64-musl build of
@@ -116,6 +129,7 @@ resolve_node() {
 
 OC="$(latest_opencode)"
 NODE="$(resolve_node)"
+BROWSE="$(latest_browse)"
 
 if [[ ! "$OC" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Could not resolve the latest OpenCode version." >&2
@@ -125,6 +139,11 @@ if [[ ! "$NODE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Could not resolve the current Node LTS version." >&2
   exit 1
 fi
+if [[ ! "$BROWSE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Could not resolve the latest @opencode/browse version." >&2
+  exit 1
+fi
 
 echo "opencode=${OC}"
 echo "node=${NODE}"
+echo "browse=${BROWSE}"
