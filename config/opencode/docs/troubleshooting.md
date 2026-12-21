@@ -13,6 +13,25 @@ repository's `docs/troubleshooting.md`.
 - `mise ls` shows installed versions; the pinned LTS is recorded in the image
   labels (the user can read them on the host with `docker image inspect`).
 
+## Browser (browse)
+
+- `Connection closed: MCP server process exited with code 1` when the session
+  starts the `browse` MCP server, in a project that has its own `mise.toml`:
+  the shim behind `browse` cannot answer a trust prompt without a terminal.
+  Configs under `/home/opencode/projects` are trusted by the baked mise config,
+  so an error like this means the image predates that setting. Stopgap: run
+  `mise trust` in the project directory. Outside that path, trusting a config
+  is still required.
+- `browse` does not start in one project but works in another: it needs Node 22
+  or newer, so a project pinned to an older Node (`.nvmrc`, `.tool-versions`,
+  `mise.toml`) has no working `browse` shim. Check with `node -v` and tell the
+  user rather than changing their pinned version.
+- The browser tools answer nothing, or `browse status` says the extension is
+  missing or unpaired: that is a host-side setup step (extension installed,
+  relay port published and bound, browser paired with `browse pair`). Report
+  what is missing instead of installing a browser in the container. Relay log:
+  `~/.local/state/browse/logs/relay.log`.
+
 ## Missing tools
 
 - The global TypeScript tooling (`tsc`, `typescript-language-server`,

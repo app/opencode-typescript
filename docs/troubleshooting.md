@@ -88,6 +88,32 @@ Common errors and fixes.
   [Usage](usage.md) includes it). A state volume created by an older image
   needs a one-time removal first (Usage, Mounts).
 
+## The browser tools do not work (browse)
+
+- **The session has no browser tools:** the MCP server is loaded when the
+  session starts, so restart the TUI (or reload the MCP servers) after pulling
+  a newer image. `opencode mcp list` shows the `browse` server and its state.
+- **`Connection closed: MCP server process exited with code 1`** in a project
+  that has its own `mise.toml`: the shim behind `browse` cannot answer a trust
+  prompt without a terminal. The image trusts configs under
+  `/home/opencode/projects` (`trusted_config_paths` in the baked mise config),
+  so this means the image predates that setting — pull a newer image. As a
+  stopgap, run `mise trust` in the project directory inside the container.
+- **`browse status` reports no browser paired:** install the OpenCode Browse
+  extension and run `browse pair` in the container, then enter the code in the
+  extension options. Pairing survives container restarts (it lives on the state
+  volume), so a fresh code is only needed for a new browser or a new volume.
+- **The extension cannot reach the relay:** the relay binds `127.0.0.1` unless
+  the run command sets `OPENCODE_BROWSER_RELAY=0.0.0.0` (the launcher's
+  `--browse` flag does), and the port must be published —
+  `-p 127.0.0.1:19988:19988`. The extension probes only ports 19988 and
+  19990-19997 by itself: for any other host port, enter the relay address in
+  its options. `podman ps` / `docker ps` shows which container holds the port.
+- **`browse` does not run at all in one project:** it needs Node 22 or newer. A
+  project pinned to an older Node with `.nvmrc` has no working `browse` shim.
+- The relay log is `~/.local/state/browse/logs/relay.log` (on the state volume).
+  Details: [Browser control](browser.md).
+
 ## In-container problems
 
 The agent inside the container follows its own guide, baked at

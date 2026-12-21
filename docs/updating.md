@@ -21,6 +21,12 @@ to update on the host:
   reached, resolution fails instead of guessing.
 - **npm globals** (`typescript`, `typescript-language-server`, `prettier`):
   whatever is published on build day.
+- **browse** (the MCP server for browser control): the registry's
+  `dist-tags.latest` for `@opencode/browse` on `registry.npmjs.org`. Unlike the
+  other npm globals it is pinned to that resolved version through the
+  `BROWSE_VERSION` build arg, and the relay is told not to update itself inside
+  the container, so the installed version always matches the record (see
+  [Browser control](browser.md)).
 
 The workflow resolves them on every run (push to `main`, the daily schedule,
 or `workflow_dispatch`) and rebuilds the image.
@@ -58,6 +64,7 @@ For a one-off build with a specific upstream version:
 docker build \
   --build-arg OPENCODE_VERSION=2.3.0 \
   --build-arg NODE_VERSION=26.13.1 \
+  --build-arg BROWSE_VERSION=0.5.1 \
   -t opencode-typescript:local .
 ```
 

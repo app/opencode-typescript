@@ -120,8 +120,9 @@ install -m755 /tmp/opencode-ts "$HOME/.local/bin/opencode-ts"
 
 Then run `opencode-ts` from the project directory (`opencode-ts -r
 ../frontend` mounts a sibling read-only, `OPENCODE_TS_RUN_ARGS="-p 4096:4096"`
-publishes the port in server mode). It is optional: every launcher flag has a
-plain `run` equivalent shown in [Usage](usage.md).
+publishes the port in server mode, `opencode-ts --browse` publishes the browse
+relay port and prints the pairing reminder). It is optional: every launcher flag
+has a plain `run` equivalent shown in [Usage](usage.md).
 
 ## Image tags
 

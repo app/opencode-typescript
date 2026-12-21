@@ -52,13 +52,16 @@ To pass secrets, add `--env-file` with a file of `NAME=value` lines (or
 ## The image
 
 - **Rolling latest.** GitHub Actions builds and publishes the image to GHCR on
-  every push and on a schedule, always with the current upstream OpenCode and
-  Node LTS versions. Tags: `latest`,
+  every push and on a schedule, always with the current upstream OpenCode,
+  Node LTS and browse versions. Tags: `latest`,
   `oc-<opencode-version>-node<node-version>`, `<YYYYMMDD>` — see
   [Updating](docs/updating.md).
 - **TypeScript toolchain.** Current Node LTS via mise, TypeScript and the
   TypeScript language server, Prettier, pnpm/yarn, git and the usual agent
   tooling — see [Toolchain](docs/toolchain.md).
+- **Browser control.** The `browse` MCP server is built in, so the agent can
+  drive your real browser through the OpenCode Browse extension — see
+  [Browser control](docs/browser.md).
 - **Multi-arch.** Built for `linux/amd64` and `linux/arm64`: on an Apple
   Silicon Mac the engine pulls the arm64 variant and the image runs
   natively.
@@ -87,6 +90,7 @@ Kubernetes: [Kubernetes](docs/kubernetes.md).
 | [Access](docs/api.md)                      | TUI, web UI and the HTTP API for agents, Basic auth, OpenAPI      |
 | [Kubernetes](docs/kubernetes.md)           | Deployment, Service and Secret examples for server mode           |
 | [Toolchain](docs/toolchain.md)             | Installed tools, Node.js and mise, installing extra packages      |
+| [Browser control](docs/browser.md)         | The browse MCP server, publishing the relay, pairing a browser    |
 | [Architecture](docs/architecture.md)       | Repository layout, the image, the GitHub Actions pipeline         |
 | [Updating](docs/updating.md)               | How versions are resolved and how image releases work             |
 | [Security notes](docs/security.md)         | Trust model and secret handling                                   |

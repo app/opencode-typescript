@@ -55,3 +55,8 @@ Then use the HTTP API as described in [Access](api.md#http-api-agents) with
   [Updating](updating.md).
 - Secrets in the `Secret` are visible to the pod; treat the pod as trusted
   for them, as documented in [Security notes](security.md).
+- The browser tools work here too, but the relay must reach your browser:
+  add `OPENCODE_BROWSER_RELAY: "0.0.0.0"` to the pod environment, forward
+  `19988` with `kubectl port-forward deploy/opencode 19988:19988`, and pair the
+  browser with `kubectl exec -it deploy/opencode -- browse pair`. See
+  [Browser control](browser.md#kubernetes).
