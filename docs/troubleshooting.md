@@ -13,9 +13,10 @@ Common errors and fixes.
   password; if a provider error appears, check the OpenRouter key (below).
 - The default command is the TUI; if the container starts a server instead,
   either a custom command was passed (for example by the k8s manifest) or the
-  local image is stale. `podman run` and `docker run` reuse a local image
-  without re-pulling it: run
-  `podman pull ghcr.io/app/opencode-typescript:latest` and start again.
+  local image is stale. The documented commands pass `--pull always`, so the
+  image is refreshed on start; after removing the flag (or switching to
+  `--pull missing` / `never`) update it by hand:
+  `podman pull ghcr.io/app/opencode-typescript:latest`, then start again.
 - The TUI opens at `/home/opencode/projects` instead of your project: that
   is expected when several projects are mounted (or none). Open a specific
   project by appending its directory to the run command:
@@ -29,6 +30,19 @@ Common errors and fixes.
 - Copying between the TUI and the host clipboard is limited in standard
   terminals: use kitty (Linux) or iTerm2 (macOS), see
   [Terminal](usage.md#terminal).
+
+## The container does not start and mentions the registry
+
+- With `--pull always` (the default in every documented command) the engine
+  contacts GHCR before the container starts, so an offline machine or a network
+  that blocks the registry stops the start even when the image is already local.
+  Use `--pull missing` (pull only when the image is absent) or `--pull never` to
+  start from the local image; the launcher takes the same values through
+  `OPENCODE_TS_PULL`.
+- Repeated failures that look like a "too many requests" error are the
+  anonymous pull quota of the registry. Authenticate once
+  (`podman login ghcr.io`, with a token that has `read:packages`) and the
+  comparison runs against the authenticated quota instead.
 
 ## The server does not respond (server mode)
 

@@ -37,6 +37,11 @@ spec:
       containers:
         - name: opencode
           image: ghcr.io/app/opencode-typescript:latest
+          # The rolling tag is rebuilt daily, so the pod compares it with the
+          # registry on every start. That is the default for a `latest` tag;
+          # it is spelled out here so it is visible. When you pin an
+          # `oc-<version>-node<version>` tag, `IfNotPresent` is enough.
+          imagePullPolicy: Always
           # The image default is the interactive TUI; the deployment runs the
           # server explicitly for the HTTP API.
           args: ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]

@@ -29,7 +29,10 @@ to update on the host:
   [Browser control](browser.md)).
 
 The workflow resolves them on every run (push to `main`, the daily schedule,
-or `workflow_dispatch`) and rebuilds the image.
+or `workflow_dispatch`) and rebuilds the image. The documented run commands
+carry `--pull always`, so starting a container uses the newest published build
+(a tag comparison costs about a second when nothing changed); `docker image
+inspect` prints the versions of the build you are running.
 
 ## Image tags
 
