@@ -103,7 +103,7 @@ podman exec "$name" browse status
 ```
 
 Pairing state (relay identity, per-browser keys, the relay token) lives in
-`~/.local/share/browse`, which is on the `opencode-state-<user>` volume — a
+`~/.local/share/browse`, which is on the `opencode-typescript-state` volume — a
 paired browser stays paired after the container is re-created, and only a new
 browser or a removed volume needs a new code. The browser also remembers **which
 port** it paired on, so a container that lands on a different published port

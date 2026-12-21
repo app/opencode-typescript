@@ -24,13 +24,13 @@ replace `--userns=keep-id:uid=1000,gid=1000` with
 podman run -it --rm --pull always --userns=keep-id:uid=1000,gid=1000 \
   --name "opencode-$$" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
 
 That starts the TUI for the user. The project is mounted read-write; the
-`opencode-state-<user>` volume keeps credentials and the session database.
+`opencode-typescript-state` volume keeps credentials and the session database.
 `--pull always` keeps the local image current (the tag is rebuilt daily and a
 comparison costs about a second when nothing changed); drop it for offline
 work. See [Installation](docs/installation.md) for models and the env file, and
@@ -49,7 +49,7 @@ podman run -d --rm --pull always \
   --name "opencode-$$" \
   --userns=keep-id:uid=1000,gid=1000 -p 4096:4096 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   -e OPENCODE_PASSWORD=change-me \
   ghcr.io/app/opencode-typescript:latest \
   opencode serve --hostname 0.0.0.0 --port 4096

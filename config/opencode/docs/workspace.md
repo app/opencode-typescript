@@ -16,7 +16,7 @@ directory.
 
 ## State
 
-- `/home/opencode/.local` is the `opencode-state-<user>` volume. It keeps
+- `/home/opencode/.local` is the `opencode-typescript-state` volume. It keeps
   credentials, the session database, user-installed tools (`$HOME/.local`)
   and caches. It survives container restarts; the rest of the container
   filesystem does not.

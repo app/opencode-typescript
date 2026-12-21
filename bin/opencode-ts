@@ -23,8 +23,11 @@
 #   OPENCODE_TS_IMAGE     image to run (default: ghcr.io/app/opencode-typescript:latest)
 #   OPENCODE_TS_ENV_FILE  env file (default: ./.env, then ~/.config/opencode-typescript/env)
 #   OPENCODE_TS_PROJECT   project directory (default: the current directory)
-#   OPENCODE_TS_STATE     state volume name (default: opencode-state-$(id -un),
-#                         one volume per user)
+#   OPENCODE_TS_STATE     state volume name (default: opencode-typescript-state,
+#                         one volume for this image, named after it; on a shared
+#                         host add your user name, e.g. OPENCODE_TS_STATE=
+#                         opencode-typescript-state-$USER, so two users do not
+#                         share one state)
 #   OPENCODE_TS_RUN_ARGS  extra raw engine run arguments (for example -p 4096:4096)
 #   OPENCODE_TS_PULL      always (default), missing or never — passed to the
 #                         engine as --pull. The image is a rolling build, so
@@ -113,7 +116,40 @@ always | missing | never) ;;
 esac
 PROJECT_DIR="$(realpath "${OPENCODE_TS_PROJECT:-$PWD}")"
 PROJECT_NAME="$(basename "$PROJECT_DIR")"
-STATE_VOLUME="${OPENCODE_TS_STATE:-opencode-state-$(id -un)}"
+STATE_VOLUME="${OPENCODE_TS_STATE:-opencode-typescript-state}"
+
+# The default volume name used to be per host user. Those volumes still hold the
+# credentials, the session history and the browse pairing, so say what starting
+# on the new name means instead of opening an apparently empty session. The old
+# volume is never selected or moved on its own: an implicit switch back and forth
+# would make the launcher's state unpredictable.
+warn_old_state_volume() {
+  local old
+  old="opencode-state-$(id -un)"
+  [[ "$old" == "$STATE_VOLUME" ]] && return 0
+  case "$ENGINE" in
+  podman)
+    podman volume exists "$old" >/dev/null 2>&1 || return 0
+    ;;
+  docker)
+    docker volume inspect "$old" >/dev/null 2>&1 || return 0
+    ;;
+  *) return 0 ;;
+  esac
+  if podman volume exists "$STATE_VOLUME" >/dev/null 2>&1 ||
+    docker volume inspect "$STATE_VOLUME" >/dev/null 2>&1; then
+    return 0
+  fi
+  {
+    echo "Note: $STATE_VOLUME is a new state volume; your earlier one,"
+    echo "$old, still holds the credentials, the session history and the browser"
+    echo "pairing. To keep that state, run the same command with"
+    echo "OPENCODE_TS_STATE=$old. Otherwise re-add credentials in the TUI with"
+    echo "/connect and pair the browser again with \`browse pair\` inside the"
+    echo "container."
+  } >&2
+}
+warn_old_state_volume
 
 # Container paths. The image's built-in user is uid 1000 with this home
 # directory; the run command below maps that user onto the host user

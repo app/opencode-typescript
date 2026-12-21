@@ -12,7 +12,7 @@ Podman:
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
@@ -22,7 +22,7 @@ Docker (the same, with `--user` instead of `--userns`):
 ```bash
 docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
@@ -68,7 +68,7 @@ Server mode is an explicit command on top of the same image:
 ```bash
 podman run -d --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 -p 4096:4096 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --env-file .env \
   ghcr.io/app/opencode-typescript:latest \
   opencode serve --hostname 0.0.0.0 --port 4096
@@ -113,7 +113,7 @@ entrypoint bind the relay inside the container:
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   -p 127.0.0.1:19988:19988 \
   -e OPENCODE_BROWSER_RELAY=0.0.0.0 \
@@ -132,10 +132,10 @@ proof. The extension, the pairing code and the relay variables
 
 ## Mounts
 
-| Host path                      | Container path                   | Purpose                                                                          |
-| ------------------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
-| your project directory         | `/home/opencode/projects/<name>` | the agent's working project; OpenCode starts inside it when it is the only mount |
-| `opencode-state-<user>` volume | `/home/opencode/.local`          | credentials, the session database and browser pairing state, one per user        |
+| Host path                          | Container path                   | Purpose                                                                          |
+| ---------------------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| your project directory             | `/home/opencode/projects/<name>` | the agent's working project; OpenCode starts inside it when it is the only mount |
+| `opencode-typescript-state` volume | `/home/opencode/.local`          | credentials, the session database and browser pairing state, one per image       |
 
 - User mapping: `--userns=keep-id:uid=1000,gid=1000` (Podman) runs the agent
   as the image's built-in user, uid/gid 1000, mapped onto your host user, so
@@ -146,12 +146,21 @@ proof. The extension, the pairing code and the relay variables
 - `--detach-keys="ctrl-],ctrl-q"` (in every command above) moves the
   engine's detach sequence off the default `ctrl-p ctrl-q`, which would
   swallow the TUI's `ctrl-p` command palette key.
-- If you used an earlier version of this image, its state lived in a single
-  shared volume, `opencode-state` (with permissions only uid 1000 could
-  write). The commands above now use one volume per user,
-  `opencode-state-<user>`; the old volume is simply not used anymore.
-  Remove it when you no longer need it (`podman volume rm opencode-state`,
-  or the Docker equivalent). Stored credentials are re-added with `/connect`.
+- Earlier versions of this image kept their state under other volume names:
+  first a single shared `opencode-state` (with permissions only uid 1000 could
+  write), then one per host user, `opencode-state-<user>`. The commands above use
+  `opencode-typescript-state`: the name says which image the state belongs to and
+  does not depend on the host user. The older volumes are simply not used
+  anymore, and `opencode-ts` prints a note the first time it starts on the new
+  name while your old volume still exists. To keep that state, run the launcher
+  with `OPENCODE_TS_STATE=opencode-state-$USER`, or mount that volume in a plain
+  run command. Otherwise credentials are re-added with `/connect` and the browser
+  pairs again with `browse pair`; remove a volume you no longer need with
+  `podman volume rm <name>` (or the Docker equivalent).
+- One state volume per image assumes one host user runs it: the files on the
+  volume belong to whoever wrote them first. On a shared machine give each user a
+  volume of their own — mount `opencode-typescript-state-$USER` in the commands
+  above, or set the same name through `OPENCODE_TS_STATE`.
 - Mount sibling projects read-only with extra `-v` mounts under
   `/home/opencode/projects/`, for example
   `-v ../frontend:/home/opencode/projects/frontend:ro` (the launcher's

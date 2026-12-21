@@ -34,6 +34,15 @@ carry `--pull always`, so starting a container uses the newest published build
 (a tag comparison costs about a second when nothing changed); `docker image
 inspect` prints the versions of the build you are running.
 
+The launcher is not part of the image — it comes from this repository, so
+`git pull` is what updates it. When a launcher default changes what the
+container sees, it says so rather than quietly moving you onto different state:
+the state volume default is `opencode-typescript-state` now (it was
+`opencode-state-<user>`, and before that a shared `opencode-state`), and the
+first start on the new name prints a note while the old volume still exists.
+What lives on that volume and how to override the name:
+[Mounts](usage.md#mounts).
+
 ## Image tags
 
 | Tag                                        | Meaning                                      |

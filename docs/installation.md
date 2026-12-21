@@ -26,7 +26,7 @@ Podman:
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
@@ -36,7 +36,7 @@ Docker (the same, with `--user` instead of `--userns`):
 ```bash
 docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
@@ -48,10 +48,12 @@ the container and yours on the host; the Docker command passes `--user
 
 The TUI opens inside the container; the project is mounted read-write at
 `/home/opencode/projects/<name>` and OpenCode starts inside it, so the
-session opens your project directly. The `opencode-state-<user>` volume
-(one per user) keeps credentials and the session database across runs. The session starts on OpenCode's free built-in model — start typing
-right away, no key needed; the sidebar's `/connect` hint leads to other
-models (see [More models](#more-models-optional)).
+session opens your project directly. The `opencode-typescript-state` volume
+keeps credentials and the session database across runs: one volume per image,
+named after it (on a shared host add your user name — see
+[Mounts](usage.md#mounts)). The session starts on OpenCode's free built-in
+model — start typing right away, no key needed; the sidebar's `/connect` hint
+leads to other models (see [More models](#more-models-optional)).
 
 ## More models (optional)
 
@@ -62,13 +64,13 @@ wins.
 ### Option 1: connect in the TUI (`/connect`)
 
 With the TUI open, type `/connect`, pick OpenRouter, and enter the API key.
-The credential is stored in your `opencode-state-<user>` volume, so every later run
+The credential is stored in your `opencode-typescript-state` volume, so every later run
 has the models. The same credential can be stored from the host without the
 TUI:
 
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest opencode auth login openrouter
 ```
@@ -89,7 +91,7 @@ current folder, which is on the host), or copy
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   --env-file .env \
   ghcr.io/app/opencode-typescript:latest
@@ -100,14 +102,14 @@ The same works with Docker (with `--user "$(id -u):$(id -g)"` instead of
 
 Either way, the OpenRouter models then appear in the TUI's model picker —
 pick the one you want to work with; the pick is remembered on the
-`opencode-state-<user>` volume and used on later runs.
+`opencode-typescript-state` volume and used on later runs.
 
 ## The launcher (optional)
 
 The repository ships `bin/opencode-ts`, a thin wrapper over podman/docker for
 people who prefer a shorter command: it resolves the engine (Podman first,
 override with `OPENCODE_TS_ENGINE`), mounts the current project and the
-`opencode-state-<user>` volume, finds the env file on its own
+`opencode-typescript-state` volume, finds the env file on its own
 (`OPENCODE_TS_ENV_FILE` → `./.env` → `~/.config/opencode-typescript/env`), and
 passes all remaining arguments to opencode unchanged. Fetch the single file
 from the repository and install it:
@@ -139,5 +141,5 @@ Remove the image and the state volume:
 
 ```bash
 podman rmi ghcr.io/app/opencode-typescript:latest
-podman volume rm opencode-state-$(id -un)
+podman volume rm opencode-typescript-state
 ```
