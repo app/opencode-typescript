@@ -79,6 +79,7 @@ jobs:
         env:
           SMOKE_PASSWORD: smoke-test-password
           OPENCODE_VERSION: ${{ steps.versions.outputs.opencode }}
+          NODE_VERSION: ${{ steps.versions.outputs.node }}
           BROWSE_VERSION: ${{ steps.versions.outputs.browse }}
         run: |
           set -euo pipefail

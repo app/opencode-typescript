@@ -12,6 +12,13 @@ repository's `docs/troubleshooting.md`.
   finish instead of restarting it.
 - `mise ls` shows installed versions; the pinned LTS is recorded in the image
   labels (the user can read them on the host with `docker image inspect`).
+- `No version is set for shim: node` — the same error for `tsc`, `prettier`,
+  `typescript-language-server` or `browse` — means the image installs a Node
+  version but never activates it, so shims fail anywhere that does not declare a
+  Node version. Ask the user to pull a newer image (current images run
+  `mise use -g` at build time). To keep working now: run
+  `mise use -g node@<version>` with a version from `mise ls node`, or add
+  `.nvmrc`/`mise.toml` to the project.
 
 ## Browser (browse)
 

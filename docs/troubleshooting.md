@@ -98,7 +98,9 @@ Common errors and fixes.
   prompt without a terminal. The image trusts configs under
   `/home/opencode/projects` (`trusted_config_paths` in the baked mise config),
   so this means the image predates that setting — pull a newer image. As a
-  stopgap, run `mise trust` in the project directory inside the container.
+  stopgap, run `mise trust` in the project directory inside the container. The
+  same message appears when the image activates no default Node version — see
+  [`No version is set for shim`](#no-version-is-set-for-shim-node-or-tsc-prettier-browse).
 - **`browse status` reports no browser paired:** install the OpenCode Browse
   extension and run `browse pair` in the container, then enter the code in the
   extension options. Pairing survives container restarts (it lives on the state
@@ -113,6 +115,16 @@ Common errors and fixes.
   project pinned to an older Node with `.nvmrc` has no working `browse` shim.
 - The relay log is `~/.local/state/browse/logs/relay.log` (on the state volume).
   Details: [Browser control](browser.md).
+
+## `No version is set for shim: node` (or `tsc`, `prettier`, `browse`)
+
+Only in images built before the pinned Node was activated: `mise install`
+downloads a Node version but nothing names it as the default, so a shim used in
+a directory that declares no Node version cannot resolve one and exits with an
+error. Pull a newer image; to work around it on an older one, add
+`.nvmrc`/`mise.toml` to the project or run `mise use -g node@<version>` inside
+the container (`mise ls node` prints what is installed). How the default is set
+now: [Toolchain](toolchain.md#nodejs).
 
 ## In-container problems
 

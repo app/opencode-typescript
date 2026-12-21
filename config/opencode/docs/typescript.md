@@ -4,7 +4,8 @@
 
 Node is managed by `mise`. The Node LTS current at image build time is
 installed at build time (recorded in `versions.json` and in the image labels)
-and is the default:
+and is the default — the build activates it with `mise use -g`, so shims work
+in any directory:
 
 - `.nvmrc`, `.node-version`, `.tool-versions` and `mise.toml` in the project
   are honored automatically.

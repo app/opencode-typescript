@@ -97,7 +97,8 @@ on demand (`workflow_dispatch`):
    `opencode-typescript-buildcache` GHCR repository.
 3. A smoke test asserts that the image default stays the TUI, starts the
    server explicitly, waits for `GET /api/info` with Basic auth, checks
-   the reported version, checks that the `browse` binary runs at the pinned
+   the reported version, checks that the pinned Node is the active default and
+   that its global shims run, checks that the `browse` binary runs at the pinned
    version on the built architecture and that the baked configuration declares
    the MCP server, and verifies that the agent guides are baked in —
    on both architectures, the arm64 run under QEMU.
