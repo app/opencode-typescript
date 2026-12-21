@@ -161,8 +161,17 @@ kubectl exec -it deploy/opencode -- browse pair
 
 ## Troubleshooting
 
-`browse status` inside the container names the problem (no browser paired,
-relay not reachable, extension out of date) and says what to do next.
+`browse status` inside the container names the problem (no browser paired, relay
+not reachable, extension out of date) and says what to do next. Its first line,
+`Setup: not installed`, is expected here: it describes upstream's installer (a
+`browse` in `~/.local/bin` plus the agent entries that installer writes), while
+this image installs browse as a pinned global package and declares the MCP
+server in its own baked configuration. What matters is the rest of the output:
+the version, `Updates: notify only`, the relay's address, the connected browser.
+Do not run `browse install` in a container: it rewrites agent configurations and
+hands version management back to the relay, undoing the pin described in
+[Updates](#updates).
+
 Host-side failures, including the MCP server exiting at once, are in
 [Troubleshooting](troubleshooting.md).
 
