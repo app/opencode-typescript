@@ -120,10 +120,12 @@ podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000
   ghcr.io/app/opencode-typescript:latest
 ```
 
-The launcher wraps the same two flags as `opencode-ts --browse` and picks the
+The launcher wraps the same flags as `opencode-ts --browse` and picks the
 published host port itself: the first free one of 19988 and 19990-19997, the
-ports the browser extension probes (`OPENCODE_TS_BROWSE_PORT` pins it). The
-extension, the pairing code and the relay variables
+ports the browser extension probes (`OPENCODE_TS_BROWSE_PORT` pins it). It
+publishes that port one to one and pins `OPENCODE_BROWSER_PORT` to the same
+number inside the container, because browse signs the port into the pairing
+proof. The extension, the pairing code and the relay variables
 (`OPENCODE_BROWSER_RELAY`, `OPENCODE_BROWSER_PORT`,
 `OPENCODE_BROWSER_AUTO_UPDATE`) are covered in
 [Browser control](browser.md) and in `.env.example`.

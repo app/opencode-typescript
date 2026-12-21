@@ -34,10 +34,10 @@ docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)
 ```
 
 Building for the browser? Add `-p 127.0.0.1:19988:19988` and
-`-e OPENCODE_BROWSER_RELAY=0.0.0.0` to either command — 19990 instead of 19988
-if that port is taken — then install the OpenCode Browse extension and run
-`browse pair` in the container: the agent works in your real browser, in the
-tabs and logins you already have ([Browser control](docs/browser.md)).
+`-e OPENCODE_BROWSER_RELAY=0.0.0.0` to either command — the same port on both
+sides — then install the OpenCode Browse extension and run `browse pair` in the
+container: the agent works in your real browser, in the tabs and logins you
+already have ([Browser control](docs/browser.md)).
 
 For two-way clipboard support between the TUI and the host, install kitty
 (Linux) or iTerm2 (macOS) — see [Usage](docs/usage.md#terminal).

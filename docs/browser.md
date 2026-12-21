@@ -16,7 +16,8 @@ in a browser on your machine. Upstream guide:
 
 - OpenCode starts `browse mcp` (the baked configuration already declares it).
   It is an MCP server, not a JS plugin: a small process that starts a local
-  relay in the container, listening on port **19988**.
+  relay in the container, listening on port **19988** (or the port pinned with
+  `OPENCODE_BROWSER_PORT`).
 - The **OpenCode Browse extension** in your browser connects to that relay and
   executes the agent's commands there, through the browser's own debugging
   protocol. The browser shows its "started debugging" bar while it works.
@@ -54,19 +55,24 @@ applies when another relay already holds 19988 on this machine: the extension
 attaches to that one, and the launcher prints which address to enter for this
 container.
 
-With a plain `podman run` / `docker run`, add both parts — the publication and
-the bind:
+With a plain `podman run` / `docker run`, add all three parts — the publication,
+the bind and the relay's own port:
 
 ```bash
--p 127.0.0.1:19988:19988 -e OPENCODE_BROWSER_RELAY=0.0.0.0
+-p 127.0.0.1:19990:19990 -e OPENCODE_BROWSER_RELAY=0.0.0.0 -e OPENCODE_BROWSER_PORT=19990
 ```
 
 The relay binds `127.0.0.1` by default, which a published container port cannot
 reach; `OPENCODE_BROWSER_RELAY` is the address the entrypoint binds it to
 (`0.0.0.0` inside a container; browse accepts only `0.0.0.0` and `127.0.0.1`).
-If 19988 is taken on the host, publish one of the other probed ports instead
-(`-p 127.0.0.1:19990:19988`); `podman ps` lists what every running container
-already publishes.
+`OPENCODE_BROWSER_PORT` is the port the relay listens on, and it has to be the
+number the extension dials: browse signs a pairing proof over an endpoint of the
+form `127.0.0.1:<port>/extension`, where the relay uses the port it listens on
+and the extension the port it connects to. So the publication must be one to
+one — publishing host 19990 in front of a relay on 19988 gives
+`extension.rejected reason="wrong pairing code"` in
+`~/.local/state/browse/logs/relay.log` and a refusal in the browser. `podman ps`
+lists what every running container already publishes.
 Only the extension link opens up: the relay's own HTTP API stays on loopback.
 The launcher sets the variable, so pairing survives a container restart. With
 `--network=host` no publication is needed, but then the relay is reachable from
@@ -85,9 +91,12 @@ podman exec -it --detach-keys="ctrl-],ctrl-q" "$name" browse pair
 
 Docker: the same with `docker ps` and `docker exec`. The command prints a
 one-time code (valid for 10 minutes). In the browser open
-**Extensions → browse → Options**, expand **advanced**, put the code under
-**Pairing code** and click **Connect**; set **Relay address** to
-`localhost:<port>` if you published another port. Check the result:
+**Extensions → browse → Options** and expand **advanced** — the fields are below
+the **This browser** block: put the code under **Pairing code** and click
+**Connect**; set **Relay address** to `localhost:<port>` if you published
+another port. The setup page also offers **Pair with a code** and **Connect an
+agent on another computer**, which ask for the address and the code together.
+Check the result:
 
 ```bash
 podman exec "$name" browse status
@@ -96,8 +105,10 @@ podman exec "$name" browse status
 Pairing state (relay identity, per-browser keys, the relay token) lives in
 `~/.local/share/browse`, which is on the `opencode-state-<user>` volume — a
 paired browser stays paired after the container is re-created, and only a new
-browser or a removed volume needs a new code. The relay log is
-`~/.local/state/browse/logs/relay.log`.
+browser or a removed volume needs a new code. The browser also remembers **which
+port** it paired on, so a container that lands on a different published port
+needs a new code: pin `OPENCODE_TS_BROWSE_PORT` to keep one address. The relay
+log is `~/.local/state/browse/logs/relay.log`.
 
 ## Use it
 

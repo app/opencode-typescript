@@ -123,8 +123,18 @@ Common errors and fixes.
   the run command sets `OPENCODE_BROWSER_RELAY=0.0.0.0` (the launcher's
   `--browse` flag does), and the port must be published —
   `-p 127.0.0.1:19988:19988`. The extension probes only ports 19988 and
-  19990-19997 by itself: for any other host port, enter the relay address in
-  its options. `podman ps` / `docker ps` shows which container holds the port.
+  19990-19997 by itself and prefers the first of them: for any other host port,
+  or when another relay answers on 19988, enter the relay address in its options
+  (the **advanced** section of the options page, or **Connect an agent on another
+  computer**). `podman ps` / `docker ps` shows which container holds the port.
+- **Pairing is refused and the relay log says
+  `extension.rejected reason="wrong pairing code"`:** the port number is signed
+  into the pairing proof, so the relay's listening port and the port the
+  extension dials have to be the same number. Publishing `-p 127.0.0.1:19990:19988`
+  breaks exactly this: the relay answers on 19988 while the extension dials 19990. Publish one to one and pin the relay's port with
+  `-e OPENCODE_BROWSER_PORT=19990`; the launcher does both by itself. A used-up
+  or expired code reads the same way — `browse pair` prints a fresh one, valid
+  once for ten minutes.
 - **The agent drives the wrong browser relay** (several containers running): one
   extension attaches to one relay, preferring 19988. To drive another container,
   set the extension's **Relay address** to that container's published port —
