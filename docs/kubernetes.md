@@ -28,7 +28,7 @@ kubectl apply -f k8s/service.yaml
 The deployment pins the image's built-in user (uid/gid 1000): the image
 default is the interactive TUI, so the manifest passes the server command
 explicitly in the container `args`. It keeps credentials and the session database on the
-`opencode-state` PVC and mounts an `emptyDir` as the agent working space. It
+`opencode-typescript-state` PVC and mounts an `emptyDir` as the agent working space. It
 uses `Recreate` because a single writer owns the state volume.
 
 The Service exposes port 4096 as `ClusterIP` by default; switch `type` to

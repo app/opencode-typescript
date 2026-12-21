@@ -85,14 +85,14 @@ spec:
       volumes:
         - name: state
           persistentVolumeClaim:
-            claimName: opencode-state
+            claimName: opencode-typescript-state
         - name: project
           emptyDir: {}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: opencode-state
+  name: opencode-typescript-state
 spec:
   accessModes:
     - ReadWriteOnce

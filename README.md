@@ -18,7 +18,7 @@ Podman:
 ```bash
 podman run -it --rm --pull always --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
@@ -28,7 +28,7 @@ Docker (the same, with `--user` instead of `--userns`):
 ```bash
 docker run -it --rm --pull always --name "opencode-$$" --user "$(id -u):$(id -g)" \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```

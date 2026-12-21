@@ -31,6 +31,21 @@ Common errors and fixes.
   terminals: use kitty (Linux) or iTerm2 (macOS), see
   [Terminal](usage.md#terminal).
 
+## State from an earlier run is gone
+
+- Sessions, credentials and browser pairing live on the state volume. Its name
+  changed to `opencode-typescript-state` (it was `opencode-state-<user>`, and
+  before that a shared `opencode-state`), so a start after an update can open a
+  new, empty volume while the old one still holds everything. `podman volume ls`
+  shows both; `opencode-ts` prints a note when it notices the old volume and the
+  new one does not exist yet. To keep the old state, run the launcher with
+  `OPENCODE_TS_STATE=<old name>` — in a plain run command, mount that volume
+  instead. To start fresh: `/connect` restores credentials, `browse pair`
+  re-pairs the browser.
+- Nothing else persists outside the volume: the container is recreated on every
+  start, so installed packages and files under the home directory go away with
+  it. Keep work in the mounted project directory.
+
 ## The container does not start and mentions the registry
 
 - With `--pull always` (the default in every documented command) the engine
@@ -77,7 +92,7 @@ Common errors and fixes.
 - A 401/"missing API key" from OpenRouter means the container has no OpenRouter
   key: neither `OPENROUTER_API_KEY` in the environment nor a connected
   account. Connect once in the TUI with `/connect` (the key is stored on
-  your `opencode-state-<user>` volume), or set the variable in the env file
+  your `opencode-typescript-state` volume), or set the variable in the env file
   (or the
   Kubernetes Secret) and restart with `--env-file` / the updated Secret.
 - Without any key the TUI opens on a free built-in model and the agent

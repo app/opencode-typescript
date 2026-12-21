@@ -10,7 +10,7 @@ The image default. From the project directory:
 ```bash
 podman run -it --rm --name "opencode-$$" --userns=keep-id:uid=1000,gid=1000 \
   -v "$PWD:/home/opencode/projects/$(basename "$PWD")" \
-  -v opencode-state-$(id -un):/home/opencode/.local \
+  -v opencode-typescript-state:/home/opencode/.local \
   --detach-keys="ctrl-],ctrl-q" \
   ghcr.io/app/opencode-typescript:latest
 ```
