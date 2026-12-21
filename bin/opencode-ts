@@ -200,6 +200,14 @@ fi
 # itself. 19989 is left out on purpose: the extension never probes it. A port
 # pinned with OPENCODE_TS_BROWSE_PORT is used as given, because quietly moving
 # an explicit choice is worse than failing with a clear message.
+#
+# The port is published one to one, and OPENCODE_BROWSER_PORT makes the relay
+# listen on that same number inside the container. The port number is part of
+# the pairing proof (browse signs an endpoint of the form
+# 127.0.0.1:<port>/extension): the relay uses the port it listens on and the
+# extension the port it dials, so a host port of 19991 in front of a relay
+# listening on 19988 can never pair — the relay answers
+# extension.rejected reason="wrong pairing code".
 BROWSE_PROBED_PORTS=(19988 19990 19991 19992 19993 19994 19995 19996 19997)
 
 # A port that accepts a loopback connection is taken by a program or by a
@@ -225,8 +233,8 @@ if [[ -n "$BROWSE" ]]; then
       exit 1
     fi
   fi
-  PUBLISH+=(--publish "127.0.0.1:${BROWSE_PORT}:19988")
-  ENVS+=(--env "OPENCODE_BROWSER_RELAY=0.0.0.0")
+  PUBLISH+=(--publish "127.0.0.1:${BROWSE_PORT}:${BROWSE_PORT}")
+  ENVS+=(--env "OPENCODE_BROWSER_RELAY=0.0.0.0" --env "OPENCODE_BROWSER_PORT=${BROWSE_PORT}")
 fi
 
 # --- Mounts ------------------------------------------------------------------
@@ -280,7 +288,7 @@ CONTAINER_NAME="opencode-$$"
 # A browser is attached to the relay once, with a code browse prints inside the
 # running container, so the launcher prints where to find it.
 if [[ -n "$BROWSE" ]]; then
-  echo "browse relay: published 127.0.0.1:${BROWSE_PORT} -> container 19988"
+  echo "browse relay: published 127.0.0.1:${BROWSE_PORT} -> container ${BROWSE_PORT}"
   echo "Once per browser: install the OpenCode Browse extension, then run"
   echo "  ${ENGINE} exec -it ${CONTAINER_NAME} browse pair"
   echo "and enter the printed code in the extension options (relay address localhost:${BROWSE_PORT})."
