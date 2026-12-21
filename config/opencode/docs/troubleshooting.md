@@ -33,6 +33,13 @@ repository's `docs/troubleshooting.md`.
   or newer, so a project pinned to an older Node (`.nvmrc`, `.tool-versions`,
   `mise.toml`) has no working `browse` shim. Check with `node -v` and tell the
   user rather than changing their pinned version.
+- `browse status` prints `Setup: not installed`: expected in this image, not a
+  problem to fix. browse is baked as a pinned global package and the MCP server
+  is declared in the image's own configuration, so the installer's markers are
+  absent by design. Never run `browse install` here: it rewrites agent
+  configurations and lets the relay update itself past the version the image
+  pinned. Use the rest of `browse status` (version, updates, relay, browser) to
+  diagnose.
 - The browser tools answer nothing, or `browse status` says the extension is
   missing or unpaired: that is a host-side setup step (extension installed,
   relay port published and bound, browser paired with `browse pair`). Report

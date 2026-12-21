@@ -115,6 +115,13 @@ Common errors and fixes.
   stopgap, run `mise trust` in the project directory inside the container. The
   same message appears when the image activates no default Node version — see
   [`No version is set for shim`](#no-version-is-set-for-shim-node-or-tsc-prettier-browse).
+- **`browse status` starts with `Setup: not installed`:** expected in this image,
+  not a failure. That line describes upstream's installer, which manages a
+  `browse` in `~/.local/bin` and writes the agent entries itself; this image
+  installs browse as a pinned global package and ships the MCP entry in its baked
+  configuration. Do not run `browse install` in the container — it rewrites agent
+  configurations and lets the relay update itself, which undoes the version pin.
+  The state that matters is the rest of the output.
 - **`browse status` reports no browser paired:** install the OpenCode Browse
   extension and run `browse pair` in the container, then enter the code in the
   extension options. Pairing survives container restarts (it lives on the state
